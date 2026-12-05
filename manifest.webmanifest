@@ -1,0 +1,17 @@
+{
+  "name": "DSA Step by Step",
+  "short_name": "DSA Step",
+  "description": "A synthwave DSA coach: one clear next step, hints that unlock as you struggle, spaced reviews, XP and a rubber duck.",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0a14",
+  "theme_color": "#0e0a14",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
