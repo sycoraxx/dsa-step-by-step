@@ -1,0 +1,1724 @@
+{
+  "topics": [
+    {
+      "id": "strings-warmup",
+      "step": 0,
+      "title": "Warm-up: C++ strings & STL",
+      "tier": 1,
+      "weeks": "Week 1 (first 3 days)",
+      "why": "When the syntax is automatic, your brain is free to think about the actual problem in an interview.",
+      "learn": [
+        "These three days are about typing C++ without a fight. No clever ideas needed. Just get comfortable with strings, vectors and maps.",
+        "Strings: s += c adds a char. s.substr(i, len) takes len characters starting at i (a length, not an end index). s.find(x) gives string::npos if not found.",
+        "Handy tricks: reverse() and sort() work on strings, c - 'a' turns a letter into 0 to 25, and isalnum() and tolower() help clean messy text.",
+        "To split a sentence into words, put it in a stringstream and read with >> in a loop. It skips extra spaces for you.",
+        "Everyday tools: vector for lists, unordered_map for counting (a missing key starts at 0), and sort with a lambda when you want your own order.",
+        "Gotchas: s = s + c inside a loop is slow (use +=), substr makes a copy, and s.size() is unsigned, so s.size() - 1 breaks on an empty string."
+      ],
+      "spot": "Any question about strings, characters, letters or words. You will use these tools in almost every topic after this.",
+      "template": "string s = \"hello world\";\ns += '!';                          // add one char (fast)\nstring first = s.substr(0, 5);     // (start, LENGTH) -> \"hello\"\nsize_t pos = s.find(\"world\");      // index, or string::npos\nif (pos != string::npos) { /* found it */ }\nreverse(s.begin(), s.end());       // flips s in place\nsort(first.begin(), first.end());  // letters in order\nint idx = 'c' - 'a';               // 2: letter -> 0..25\nchar low = tolower('A');           // also isalnum, isalpha, isdigit\nstringstream ss(\"the  quick fox\"); string w; vector<string> words;\nwhile (ss >> w) words.push_back(w);  // split; extra spaces skipped\nvector<int> v = {3, 1, 2};\nsort(v.begin(), v.end(), [](int a, int b) { return a > b; });  // big first\nunordered_map<char, int> cnt;\nfor (char ch : s) cnt[ch]++;       // missing key starts at 0\nif (cnt.count('z')) { /* key exists, nothing created */ }\nfor (int i = 0; i + 1 < (int)s.size(); i++) { /* cast: size() is unsigned */ }",
+      "problems": [
+        {
+          "slug": "reverse-string",
+          "title": "Reverse String",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Swap the first and last chars, then move inward."
+        },
+        {
+          "slug": "merge-strings-alternately",
+          "title": "Merge Strings Alternately",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "One index, append from each word while it lasts."
+        },
+        {
+          "slug": "length-of-last-word",
+          "title": "Length of Last Word",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Walk backwards: skip trailing spaces, then count letters."
+        },
+        {
+          "slug": "reverse-words-in-a-string-iii",
+          "title": "Reverse Words in a String III",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Split with stringstream, reverse each word, join with spaces."
+        },
+        {
+          "slug": "find-the-index-of-the-first-occurrence-in-a-string",
+          "title": "Find the Index of the First Occurrence in a String",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Try each start; compare with substr, or just use find."
+        },
+        {
+          "slug": "longest-common-prefix",
+          "title": "Longest Common Prefix",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Compare column by column until any string disagrees."
+        },
+        {
+          "slug": "first-unique-character-in-a-string",
+          "title": "First Unique Character in a String",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Count letters first, then find the first with count 1."
+        },
+        {
+          "slug": "is-subsequence",
+          "title": "Is Subsequence",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Walk t; move the pointer in s on each match."
+        },
+        {
+          "slug": "isomorphic-strings",
+          "title": "Isomorphic Strings",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Two maps: s to t and t to s must agree."
+        }
+      ]
+    },
+    {
+      "id": "arrays-hashing",
+      "step": 1,
+      "title": "Arrays & Hashing",
+      "tier": 1,
+      "weeks": "Weeks 1–2",
+      "why": "A hash map turns 'search the whole array again' into an instant lookup, and it shows up in a huge share of interview questions.",
+      "learn": [
+        "A hash map (unordered_map) stores key to value pairs. Looking up a key is about equally quick whether it holds 10 items or a million.",
+        "A hash set (unordered_set) just remembers 'have I seen this before?'. Perfect for duplicates and quick yes/no checks.",
+        "Most problems here use one of two moves: count how often things appear, or remember what you have seen and check for its partner.",
+        "If the input is only lowercase letters, an int freq[26] array is simpler and faster than a map.",
+        "Prefix sum: keep a running total as you walk the array. The sum of any chunk is then just one subtraction.",
+        "Common slip: map[key] quietly creates the key if it is missing. Use map.count(key) when you only want to check."
+      ],
+      "spot": "Words like duplicate, count, frequency, 'pair that adds up to', 'group by', or when you would otherwise rescan the array for every element.",
+      "template": "// Move 1: count things\nunordered_map<int, int> freq;\nfor (int x : nums) freq[x]++;\n\n// Move 2: \"have I already seen the partner I need?\" (Two Sum)\nunordered_map<int, int> seen;              // value -> index\nfor (int i = 0; i < (int)nums.size(); i++) {\n    int need = target - nums[i];\n    if (seen.count(need)) return {seen[need], i};\n    seen[nums[i]] = i;\n}\n\n// Move 3: running (prefix) sum + map: count subarrays that sum to k\nunordered_map<int, int> prefixCount{{0, 1}};\nint sum = 0, ways = 0;\nfor (int x : nums) {\n    sum += x;\n    if (prefixCount.count(sum - k)) ways += prefixCount[sum - k];\n    prefixCount[sum]++;\n}",
+      "problems": [
+        {
+          "slug": "contains-duplicate",
+          "title": "Contains Duplicate",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Add each number to a set; already there means duplicate."
+        },
+        {
+          "slug": "valid-anagram",
+          "title": "Valid Anagram",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Count letters with an int freq[26] array."
+        },
+        {
+          "slug": "two-sum",
+          "title": "Two Sum",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "For each number, check if target minus it was seen."
+        },
+        {
+          "slug": "majority-element",
+          "title": "Majority Element",
+          "diff": "Easy",
+          "level": "extra",
+          "hint": "Count with a map, or try the Boyer-Moore voting trick."
+        },
+        {
+          "slug": "find-pivot-index",
+          "title": "Find Pivot Index",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Right sum is total minus left sum minus current."
+        },
+        {
+          "slug": "group-anagrams",
+          "title": "Group Anagrams",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Anagrams share the same sorted word; use it as the key."
+        },
+        {
+          "slug": "top-k-frequent-elements",
+          "title": "Top K Frequent Elements",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Count, then bucket numbers by frequency; read from the top."
+        },
+        {
+          "slug": "product-of-array-except-self",
+          "title": "Product of Array Except Self",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Product of everything left, times product of everything right."
+        },
+        {
+          "slug": "valid-sudoku",
+          "title": "Valid Sudoku",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Keep a seen-set for each row, column and 3x3 box."
+        },
+        {
+          "slug": "longest-consecutive-sequence",
+          "title": "Longest Consecutive Sequence",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Put all in a set; only start counting where x-1 is missing."
+        },
+        {
+          "slug": "subarray-sum-equals-k",
+          "title": "Subarray Sum Equals K",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Running sum, plus a map counting earlier running sums."
+        }
+      ]
+    },
+    {
+      "id": "two-pointers",
+      "step": 2,
+      "title": "Two Pointers",
+      "tier": 1,
+      "weeks": "Week 3",
+      "why": "Two pointers turns many 'check every pair' problems from slow nested loops into one clean pass.",
+      "learn": [
+        "Instead of two nested loops, keep two indexes and move them smartly. One pass instead of trying every pair.",
+        "Opposite ends: on a sorted array, start one pointer at each end. Sum too small? Move left up. Too big? Move right down.",
+        "Same direction: a slow pointer marks where to write next, and a fast pointer scans ahead. Great for moving or removing items in place.",
+        "Sorting first often unlocks two pointers. 3Sum is just: fix one number, then run Two Sum II on the rest.",
+        "Watch out for duplicates in 3Sum. Skip equal neighbours so you don't report the same triplet twice."
+      ],
+      "spot": "A sorted array, pairs or triplets with a target sum, palindromes, or 'do it in place without extra memory'.",
+      "template": "// Opposite ends (array is sorted)\nint l = 0, r = (int)nums.size() - 1;\nwhile (l < r) {\n    int sum = nums[l] + nums[r];\n    if (sum == target) break;      // found the pair\n    else if (sum < target) l++;    // too small: move left up\n    else r--;                      // too big: move right down\n}\n\n// Same direction: slow = next spot to write, fast = scanner\nint slow = 0;\nfor (int fast = 0; fast < (int)nums.size(); fast++) {\n    if (nums[fast] != 0) {         // keep this one\n        swap(nums[slow], nums[fast]);\n        slow++;\n    }\n}",
+      "problems": [
+        {
+          "slug": "valid-palindrome",
+          "title": "Valid Palindrome",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Skip non-alphanumeric chars; compare lowercase from both ends."
+        },
+        {
+          "slug": "move-zeroes",
+          "title": "Move Zeroes",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Slow pointer marks the next spot for a non-zero."
+        },
+        {
+          "slug": "squares-of-a-sorted-array",
+          "title": "Squares of a Sorted Array",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Biggest squares sit at the ends; fill the answer from the back."
+        },
+        {
+          "slug": "merge-sorted-array",
+          "title": "Merge Sorted Array",
+          "diff": "Easy",
+          "level": "extra",
+          "hint": "Fill nums1 from the back, largest element first."
+        },
+        {
+          "slug": "two-sum-ii-input-array-is-sorted",
+          "title": "Two Sum II - Input Array Is Sorted",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pointers at both ends; move one based on the sum."
+        },
+        {
+          "slug": "3sum",
+          "title": "3Sum",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Sort, fix one number, two-pointer the rest, skip duplicates."
+        },
+        {
+          "slug": "container-with-most-water",
+          "title": "Container With Most Water",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Always move the shorter wall inward."
+        },
+        {
+          "slug": "trapping-rain-water",
+          "title": "Trapping Rain Water",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Water at i depends on the smaller of max-left and max-right."
+        }
+      ]
+    },
+    {
+      "id": "sliding-window",
+      "step": 3,
+      "title": "Sliding Window",
+      "tier": 1,
+      "weeks": "Weeks 3–4",
+      "why": "Most 'best subarray or substring' questions can be solved in one pass with a window, instead of trying every start and end.",
+      "learn": [
+        "A window is the chunk of the array between two indexes, left and right. You slide it along instead of rebuilding each chunk from scratch.",
+        "Fixed size k: add the new element on the right, drop the old one on the left, update your answer.",
+        "Variable size: grow right one step at a time. When the window breaks a rule, like a repeated letter, shrink from the left until it is fine again.",
+        "Keep a small summary of what is inside, usually a count map or a running sum, so each step is cheap.",
+        "Each element enters the window once and leaves at most once, so the whole thing is a single pass, even with the inner while loop."
+      ],
+      "spot": "'Longest', 'shortest' or 'maximum' subarray or substring with some condition, the word contiguous, or 'window of size k'.",
+      "template": "// Variable window: longest stretch with no repeated character\nunordered_map<char, int> inWindow;     // counts of what's inside now\nint left = 0, best = 0;\nfor (int right = 0; right < (int)s.size(); right++) {\n    inWindow[s[right]]++;              // 1. grow: take s[right] in\n    while (inWindow[s[right]] > 1) {   // 2. rule broken? shrink left\n        inWindow[s[left]]--;\n        left++;\n    }\n    best = max(best, right - left + 1);  // 3. window is valid: record\n}\n\n// Fixed window of size k: add the new one, drop the old one\nint windowSum = 0, bestSum = INT_MIN;\nfor (int i = 0; i < (int)nums.size(); i++) {\n    windowSum += nums[i];\n    if (i >= k) windowSum -= nums[i - k];\n    if (i >= k - 1) bestSum = max(bestSum, windowSum);\n}",
+      "problems": [
+        {
+          "slug": "maximum-average-subarray-i",
+          "title": "Maximum Average Subarray I",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Running sum of k items; add the new, subtract the old."
+        },
+        {
+          "slug": "best-time-to-buy-and-sell-stock",
+          "title": "Best Time to Buy and Sell Stock",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Track the cheapest price so far; check profit each day."
+        },
+        {
+          "slug": "minimum-size-subarray-sum",
+          "title": "Minimum Size Subarray Sum",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Grow right; while sum reaches target, record length, shrink left."
+        },
+        {
+          "slug": "longest-substring-without-repeating-characters",
+          "title": "Longest Substring Without Repeating Characters",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Shrink from the left whenever the new char repeats."
+        },
+        {
+          "slug": "permutation-in-string",
+          "title": "Permutation in String",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Fixed window of s1's length; compare letter counts."
+        },
+        {
+          "slug": "longest-repeating-character-replacement",
+          "title": "Longest Repeating Character Replacement",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Valid while window length minus top letter count is at most k."
+        },
+        {
+          "slug": "minimum-window-substring",
+          "title": "Minimum Window Substring",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Count how many needed letters are covered; shrink while all are."
+        },
+        {
+          "slug": "sliding-window-maximum",
+          "title": "Sliding Window Maximum",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Try after Stack: keep a deque of decreasing values."
+        }
+      ]
+    },
+    {
+      "id": "binary-search",
+      "step": 4,
+      "title": "Binary Search",
+      "tier": 1,
+      "weeks": "Week 4",
+      "why": "Binary search finds things in sorted data very fast, and 'binary search on the answer' quietly solves many problems that don't look like searching.",
+      "learn": [
+        "In a sorted list, check the middle. Too small? Throw away the left half. Too big? Throw away the right half. Repeat.",
+        "Halving each time is why it's fast. A million items need only about 20 checks.",
+        "Write mid = lo + (hi - lo) / 2. It means the same as (lo + hi) / 2 but can't overflow on big numbers.",
+        "Binary search on the answer: if you can ask 'does x work?' and the answer flips from no to yes just once, binary search over x itself.",
+        "Example, Koko: too slow fails, fast enough works. Guess a speed in the middle, check it, and halve the range of speeds each time.",
+        "Rotated arrays: one side of mid is always sorted. Check if the target fits inside that sorted side, then go there or to the other side."
+      ],
+      "spot": "Sorted input, 'find the minimum or maximum value that still works', or a huge range of possible answers with an easy yes/no check.",
+      "template": "// 1) Find target in a sorted array\nint lo = 0, hi = (int)nums.size() - 1;\nwhile (lo <= hi) {\n    int mid = lo + (hi - lo) / 2;      // same as (lo+hi)/2, no overflow\n    if (nums[mid] == target) return mid;\n    if (nums[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n}\n\n// 2) Search on the answer: smallest x where works(x) is true\nauto works = [&](long long x) {        // your yes/no check goes here\n    return x * x >= target;\n};\nlong long L = 0, R = 1e9;              // every possible answer\nwhile (L < R) {\n    long long m = L + (R - L) / 2;\n    if (works(m)) R = m;               // m works: maybe smaller works too\n    else L = m + 1;                    // m fails: answer is bigger\n}",
+      "problems": [
+        {
+          "slug": "binary-search",
+          "title": "Binary Search",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Classic lo, hi, mid loop; stop when lo passes hi."
+        },
+        {
+          "slug": "search-insert-position",
+          "title": "Search Insert Position",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "When the loop ends, lo is where target belongs."
+        },
+        {
+          "slug": "search-a-2d-matrix",
+          "title": "Search a 2D Matrix",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pretend it's one sorted array; row = mid / cols."
+        },
+        {
+          "slug": "find-first-and-last-position-of-element-in-sorted-array",
+          "title": "Find First and Last Position of Element in Sorted Array",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Binary search twice: once leaning left, once leaning right."
+        },
+        {
+          "slug": "koko-eating-bananas",
+          "title": "Koko Eating Bananas",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Binary search the speed; count total hours for each guess."
+        },
+        {
+          "slug": "find-minimum-in-rotated-sorted-array",
+          "title": "Find Minimum in Rotated Sorted Array",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Compare mid with the right end to pick a side."
+        },
+        {
+          "slug": "search-in-rotated-sorted-array",
+          "title": "Search in Rotated Sorted Array",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Find which half is sorted, then check if target fits there."
+        },
+        {
+          "slug": "time-based-key-value-store",
+          "title": "Time Based Key-Value Store",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Per key, store (time, value) pairs; binary search the time."
+        },
+        {
+          "slug": "median-of-two-sorted-arrays",
+          "title": "Median of Two Sorted Arrays",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Binary search a cut in the smaller array so halves balance."
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "step": 5,
+      "title": "Stack",
+      "tier": 1,
+      "weeks": "Week 5",
+      "why": "Stacks handle anything nested or 'latest first', and the monotonic stack trick solves 'next greater' questions in one pass.",
+      "learn": [
+        "A stack is a pile of plates. You only add to or take from the top. Last in, first out.",
+        "Reach for it when the most recent item matters most: matching brackets, undo, or working through an expression step by step.",
+        "In C++: stack<int> st; then st.push(x), st.top(), st.pop(). Always check !st.empty() before top() or pop().",
+        "Monotonic stack: a stack you keep in sorted order. Before pushing a new item, pop every smaller one. Each popped item just found its 'next greater' element.",
+        "Store indexes on the stack, not values, when you need a distance, like 'how many days until a warmer day'.",
+        "Every item is pushed once and popped once, so it's still one pass overall, even with the while loop inside."
+      ],
+      "spot": "Brackets or nesting, 'next greater' or 'next smaller', 'how many days until', or anything where the latest unfinished item matters.",
+      "template": "// Plain stack: push, peek, pop (check empty first!)\nstack<char> brackets;\nbrackets.push('(');\nif (!brackets.empty() && brackets.top() == '(') brackets.pop();\n\n// Monotonic stack: next greater element for every index\nvector<int> nextGreater(nums.size(), -1);  // -1 = nothing bigger to the right\nstack<int> st;                             // indexes still waiting\nfor (int i = 0; i < (int)nums.size(); i++) {\n    while (!st.empty() && nums[i] > nums[st.top()]) {\n        nextGreater[st.top()] = nums[i];   // nums[i] answers the waiter\n        st.pop();\n    }\n    st.push(i);\n}",
+      "problems": [
+        {
+          "slug": "valid-parentheses",
+          "title": "Valid Parentheses",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Push openers; a closer must match the top."
+        },
+        {
+          "slug": "next-greater-element-i",
+          "title": "Next Greater Element I",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Monotonic stack over nums2; save answers in a map."
+        },
+        {
+          "slug": "min-stack",
+          "title": "Min Stack",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Push pairs: (value, smallest value so far)."
+        },
+        {
+          "slug": "evaluate-reverse-polish-notation",
+          "title": "Evaluate Reverse Polish Notation",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Push numbers; operator pops two. Mind the order for minus."
+        },
+        {
+          "slug": "daily-temperatures",
+          "title": "Daily Temperatures",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Stack of indexes still waiting for a warmer day."
+        },
+        {
+          "slug": "decode-string",
+          "title": "Decode String",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "On '[', push the count and the string built so far."
+        },
+        {
+          "slug": "car-fleet",
+          "title": "Car Fleet",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Sort by position; compare arrival times from closest to target."
+        },
+        {
+          "slug": "largest-rectangle-in-histogram",
+          "title": "Largest Rectangle in Histogram",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Increasing stack of indexes; pop when a shorter bar arrives."
+        }
+      ]
+    },
+    {
+      "id": "linked-list",
+      "step": 6,
+      "title": "Linked List",
+      "tier": 1,
+      "weeks": "Weeks 5–6",
+      "why": "Linked lists test careful pointer work, and they're your first practice at thinking in nodes, which trees and graphs build on.",
+      "learn": [
+        "A linked list is a chain of nodes. Each node holds a value and a pointer to the next node. The last one points to nullptr.",
+        "Draw boxes and arrows on paper before you code. Most bugs come from changing a next pointer before saving where it used to point.",
+        "Dummy node: a fake node you put before the head. Build the answer after it, then return dummy.next. Now the real head needs no special case.",
+        "Fast/slow pointers: slow moves one step, fast moves two. When fast reaches the end, slow is in the middle. If they ever meet, the list has a cycle.",
+        "Always check for nullptr before using ->next. Most crashes are fast->next->next on a node that isn't there."
+      ],
+      "spot": "The input is a ListNode*, or you need a middle, a cycle, or the k-th node from the end without extra memory.",
+      "template": "ListNode* middle(ListNode* head) {\n    ListNode *slow = head, *fast = head;   // slow: 1 step, fast: 2 steps\n    while (fast && fast->next) {\n        slow = slow->next;\n        fast = fast->next->next;\n    }\n    return slow;                           // fast hit the end, slow is halfway\n}\nListNode* reverseList(ListNode* head) {\n    ListNode *prev = nullptr, *cur = head;\n    while (cur) {\n        ListNode* nxt = cur->next;         // 1. save the rest of the list\n        cur->next = prev;                  // 2. flip this arrow backwards\n        prev = cur; cur = nxt;             // 3. step forward\n    }\n    return prev;                           // prev is the new head\n}\n// Dummy node: ListNode dummy(0); ListNode* tail = &dummy;\n// attach: tail->next = node; tail = node;   at the end: return dummy.next;",
+      "problems": [
+        {
+          "slug": "middle-of-the-linked-list",
+          "title": "Middle of the Linked List",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Slow moves 1, fast moves 2. Stop when fast runs out."
+        },
+        {
+          "slug": "linked-list-cycle",
+          "title": "Linked List Cycle",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Fast and slow pointers. If they ever meet, there's a cycle."
+        },
+        {
+          "slug": "reverse-linked-list",
+          "title": "Reverse Linked List",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Keep prev, cur and next. Flip one arrow at a time."
+        },
+        {
+          "slug": "merge-two-sorted-lists",
+          "title": "Merge Two Sorted Lists",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Dummy node, then keep attaching the smaller head."
+        },
+        {
+          "slug": "remove-nth-node-from-end-of-list",
+          "title": "Remove Nth Node From End of List",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Dummy node. Move fast n steps ahead, then move both."
+        },
+        {
+          "slug": "reorder-list",
+          "title": "Reorder List",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Find the middle, reverse the second half, then weave both halves."
+        },
+        {
+          "slug": "add-two-numbers",
+          "title": "Add Two Numbers",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Add digit by digit like at school, carrying the 1."
+        },
+        {
+          "slug": "copy-list-with-random-pointer",
+          "title": "Copy List with Random Pointer",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Hash map from each old node to its new copy."
+        },
+        {
+          "slug": "lru-cache",
+          "title": "LRU Cache",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Hash map plus a doubly linked list ordered by recent use."
+        },
+        {
+          "slug": "merge-k-sorted-lists",
+          "title": "Merge k Sorted Lists",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Min-heap of current heads: pop the smallest, push its next."
+        }
+      ]
+    },
+    {
+      "id": "recursion",
+      "step": 7,
+      "title": "Recursion (the foundation for trees, graphs and DP)",
+      "tier": 1,
+      "weeks": "Week 6",
+      "why": "Recursion is the engine behind trees, graphs, backtracking and DP, so getting comfortable here makes all of them easier.",
+      "learn": [
+        "Base case: the smallest input where you already know the answer, like n == 0. Without it, the function calls itself forever and crashes.",
+        "Trust the recursive call: assume f(n-1) already works. Your only job is one small step that turns its answer into the answer for f(n).",
+        "The call stack: each call pauses and waits until the call it made returns. Answers then flow back up, one level at a time.",
+        "Stuck? Draw the recursion tree on paper for a tiny input, like fib(4). Each box is one call; its children are the calls it makes.",
+        "In fib's tree, fib(2) appears again and again. Saving answers you've already worked out is exactly what DP is. You'll meet it later."
+      ],
+      "spot": "The problem shrinks into a smaller copy of itself: n becomes n-1 or n/2, or a list becomes the rest of the list.",
+      "template": "// Recipe: 1) base case  2) call yourself on a smaller input  3) use that answer\nint sumTo(int n) {                    // 1 + 2 + ... + n\n    if (n == 0) return 0;             // base case: answer known, stop here\n    int rest = sumTo(n - 1);          // trust it: this IS 1 + ... + (n-1)\n    return rest + n;                  // your one small step\n}\n// Extra state goes in parameters: walk an array one index at a time\nvoid printAll(vector<int>& a, int i) {\n    if (i == (int)a.size()) return;   // base case: walked off the end\n    cout << a[i] << \" \";              // handle this one element\n    printAll(a, i + 1);               // let recursion handle the rest\n}",
+      "problems": [
+        {
+          "slug": "fibonacci-number",
+          "title": "Fibonacci Number",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Base cases fib(0)=0 and fib(1)=1, then add two calls."
+        },
+        {
+          "slug": "power-of-two",
+          "title": "Power of Two",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "1 is yes. Odd or below 1 is no. Else check n/2."
+        },
+        {
+          "slug": "swap-nodes-in-pairs",
+          "title": "Swap Nodes in Pairs",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Swap the first two nodes, let recursion handle the rest."
+        },
+        {
+          "slug": "powx-n",
+          "title": "Pow(x, n)",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Find half = x^(n/2) once, then square it. Mind negative n."
+        },
+        {
+          "slug": "find-the-winner-of-the-circular-game",
+          "title": "Find the Winner of the Circular Game",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Simulate with a queue first, then try recursing on n-1 friends."
+        },
+        {
+          "slug": "k-th-symbol-in-grammar",
+          "title": "K-th Symbol in Grammar",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Row n's k-th symbol comes from its parent in row n-1."
+        },
+        {
+          "slug": "count-good-numbers",
+          "title": "Count Good Numbers",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "5 choices at even spots, 4 at odd. Fast power, mod 1e9+7."
+        }
+      ]
+    },
+    {
+      "id": "trees",
+      "step": 8,
+      "title": "Trees (DFS & BFS)",
+      "tier": 1,
+      "weeks": "Weeks 7–8",
+      "why": "Trees come up constantly in interviews, and they're where recursion finally clicks, which makes graphs and DP much easier later.",
+      "learn": [
+        "A binary tree is nodes with a left and a right child. Most tree code is one small function that calls itself on the left and the right.",
+        "DFS (depth-first search) recipe: if the node is null, return a base value. Get the left answer, get the right answer, combine them at this node.",
+        "Trust the call: assume dfs(node->left) already returns the right answer for the whole left side. Don't trace every level in your head.",
+        "Inorder = left, node, right. Preorder = node first. Postorder = node last. It's the same code; you only move one line.",
+        "BFS (breadth-first search) uses a queue to go level by level. Reach for it when a question says level, row, or closest to the root.",
+        "BST (binary search tree): everything on the left is smaller, everything on the right is bigger. An inorder walk of a BST visits values in sorted order."
+      ],
+      "spot": "The input is a TreeNode*, or the question talks about depth, levels, paths from the root, or sorted order in a BST.",
+      "template": "struct TreeNode { int val; TreeNode *left, *right; };  // LeetCode already defines this\n// DFS: answer for left, answer for right, combine. (This one counts nodes.)\nint dfs(TreeNode* node) {\n    if (!node) return 0;                              // empty tree: the base case\n    int L = dfs(node->left), R = dfs(node->right);    // trust both calls\n    return 1 + L + R;                                 // combine at this node\n}\n// BFS: level by level with a queue\nvoid bfs(TreeNode* root) {\n    queue<TreeNode*> q; if (root) q.push(root);\n    while (!q.empty()) {\n        int sz = q.size();                            // nodes on this level\n        for (int i = 0; i < sz; i++) {\n            TreeNode* node = q.front(); q.pop();\n            // use node->val here\n            if (node->left) q.push(node->left);\n            if (node->right) q.push(node->right);\n        }\n    }\n}",
+      "problems": [
+        {
+          "slug": "binary-tree-inorder-traversal",
+          "title": "Binary Tree Inorder Traversal",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Left, node, right. Write it recursively first."
+        },
+        {
+          "slug": "binary-tree-preorder-traversal",
+          "title": "Binary Tree Preorder Traversal",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Node, left, right. Same code, move one line."
+        },
+        {
+          "slug": "binary-tree-postorder-traversal",
+          "title": "Binary Tree Postorder Traversal",
+          "diff": "Easy",
+          "level": "extra",
+          "hint": "Left, right, node. Same code again, move the line."
+        },
+        {
+          "slug": "maximum-depth-of-binary-tree",
+          "title": "Maximum Depth of Binary Tree",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Depth = 1 + the bigger of left depth and right depth."
+        },
+        {
+          "slug": "invert-binary-tree",
+          "title": "Invert Binary Tree",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Swap left and right, then invert each side."
+        },
+        {
+          "slug": "same-tree",
+          "title": "Same Tree",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Both null: true. Compare values, then both sides."
+        },
+        {
+          "slug": "balanced-binary-tree",
+          "title": "Balanced Binary Tree",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Return the height, or -1 once a subtree is unbalanced."
+        },
+        {
+          "slug": "diameter-of-binary-tree",
+          "title": "Diameter of Binary Tree",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "At each node, left height + right height is a candidate."
+        },
+        {
+          "slug": "subtree-of-another-tree",
+          "title": "Subtree of Another Tree",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "At each node, reuse your Same Tree check."
+        },
+        {
+          "slug": "lowest-common-ancestor-of-a-binary-search-tree",
+          "title": "Lowest Common Ancestor of a Binary Search Tree",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Both smaller? Go left. Both bigger? Go right. Else here."
+        },
+        {
+          "slug": "binary-tree-level-order-traversal",
+          "title": "Binary Tree Level Order Traversal",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "BFS with a queue; its size tells you the level's width."
+        },
+        {
+          "slug": "binary-tree-right-side-view",
+          "title": "Binary Tree Right Side View",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Level order BFS; keep the last node of each level."
+        },
+        {
+          "slug": "validate-binary-search-tree",
+          "title": "Validate Binary Search Tree",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pass down a (low, high) range each node must fit in."
+        },
+        {
+          "slug": "kth-smallest-element-in-a-bst",
+          "title": "Kth Smallest Element in a BST",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Inorder visits a BST in sorted order. Stop at the k-th."
+        },
+        {
+          "slug": "count-good-nodes-in-binary-tree",
+          "title": "Count Good Nodes in Binary Tree",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Pass the largest value seen so far down the path."
+        },
+        {
+          "slug": "construct-binary-tree-from-preorder-and-inorder-traversal",
+          "title": "Construct Binary Tree from Preorder and Inorder Traversal",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Preorder's first value is the root; find it in inorder to split."
+        },
+        {
+          "slug": "binary-tree-maximum-path-sum",
+          "title": "Binary Tree Maximum Path Sum",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Like diameter: return the best one-sided path, update with both sides."
+        },
+        {
+          "slug": "serialize-and-deserialize-binary-tree",
+          "title": "Serialize and Deserialize Binary Tree",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Preorder with a marker like '#' for null children."
+        }
+      ]
+    },
+    {
+      "id": "backtracking",
+      "step": 9,
+      "title": "Backtracking",
+      "tier": 2,
+      "weeks": "Week 9",
+      "why": "Every 'list all possible ...' question is backtracking, and backtracking is just recursion with one undo step.",
+      "learn": [
+        "Backtracking means trying every option, one choice at a time. Each recursive call makes one choice and passes the remaining choices down.",
+        "Choose, explore, un-choose: add an item to your path, recurse to finish the path, then remove the item so you can try the next one.",
+        "Draw the decision tree: each level is one choice, each leaf is a finished answer. Your code walks this tree just like a tree DFS.",
+        "Save a copy when the path is complete (ans.push_back(path)). Forgetting pop_back() after the recursive call is the most common bug.",
+        "Input has duplicates? Sort it first, then skip nums[i] when it equals nums[i-1] at the same level (i > start)."
+      ],
+      "spot": "'Return all subsets / combinations / permutations / ways', usually with small inputs (n around 15 or less).",
+      "template": "vector<vector<int>> ans;              // every finished answer\nvector<int> path;                     // the choices made so far\n// Example: every way to pick k numbers from nums\nvoid backtrack(vector<int>& nums, int start, int k) {\n    if ((int)path.size() == k) {      // path is complete\n        ans.push_back(path);          // save a copy\n        return;\n    }\n    for (int i = start; i < (int)nums.size(); i++) {\n        path.push_back(nums[i]);      // 1. choose\n        backtrack(nums, i + 1, k);    // 2. explore what's left\n        path.pop_back();              // 3. un-choose, then try the next option\n    }\n}",
+      "problems": [
+        {
+          "slug": "sum-of-all-subset-xor-totals",
+          "title": "Sum of All Subset XOR Totals",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Each number: take it or skip it. Sum the XOR at leaves."
+        },
+        {
+          "slug": "subsets",
+          "title": "Subsets",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Take or skip each number. Every path is an answer."
+        },
+        {
+          "slug": "letter-combinations-of-a-phone-number",
+          "title": "Letter Combinations of a Phone Number",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "One digit per level; loop over that digit's letters."
+        },
+        {
+          "slug": "permutations",
+          "title": "Permutations",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Use a used[] array; each level picks one unused number."
+        },
+        {
+          "slug": "combination-sum",
+          "title": "Combination Sum",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Recurse with i, not i+1, so a number can repeat."
+        },
+        {
+          "slug": "subsets-ii",
+          "title": "Subsets II",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Sort, then skip nums[i] == nums[i-1] when i > start."
+        },
+        {
+          "slug": "combination-sum-ii",
+          "title": "Combination Sum II",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Subsets II's duplicate skip, plus recurse with i+1."
+        },
+        {
+          "slug": "word-search",
+          "title": "Word Search",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "DFS from each cell; mark it used, unmark it on return."
+        },
+        {
+          "slug": "palindrome-partitioning",
+          "title": "Palindrome Partitioning",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Choose a palindrome prefix, recurse on the rest of the string."
+        },
+        {
+          "slug": "n-queens",
+          "title": "N-Queens",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "One queen per row; track used columns and both diagonals."
+        }
+      ]
+    },
+    {
+      "id": "heaps",
+      "step": 10,
+      "title": "Heaps / Priority Queue",
+      "tier": 2,
+      "weeks": "Week 10",
+      "why": "Heaps instantly answer 'what's the biggest or smallest right now?', which powers top-k, scheduling and streaming questions.",
+      "learn": [
+        "A heap is a box that always hands you the biggest (or smallest) item first. push and pop cost O(log n); peeking with top() is O(1).",
+        "In C++, priority_queue<int> is a max-heap by default: top() is the largest. For a min-heap, write priority_queue<int, vector<int>, greater<int>>.",
+        "Top-k trick: to keep the k largest items, use a min-heap. When it grows past k, pop the smallest. Then top() is the k-th largest.",
+        "Pairs compare by first, then second. Push {distance, index} or {count, value} so the heap sorts by the number you care about.",
+        "A heap is not fully sorted. You can only see the top, so don't try to loop through it in order."
+      ],
+      "spot": "'k-th largest / smallest', 'top k', 'k closest', or repeatedly grabbing the biggest or smallest item.",
+      "template": "priority_queue<int> maxHeap;                              // top() = biggest\npriority_queue<int, vector<int>, greater<int>> minHeap;   // top() = smallest\nmaxHeap.push(5); maxHeap.push(9);\nint biggest = maxHeap.top();   // 9 (just looks, doesn't remove)\nmaxHeap.pop();                 // now removes the 9\n// Keep the k largest seen so far: a min-heap that never grows past k\nfor (int x : nums) {\n    minHeap.push(x);\n    if ((int)minHeap.size() > k) minHeap.pop();   // drop the smallest\n}\n// minHeap.top() is now the k-th largest\n// Pairs compare by .first, then .second: push {distance, index}\npriority_queue<pair<int,int>> pq;\npq.push({dist, i});",
+      "problems": [
+        {
+          "slug": "last-stone-weight",
+          "title": "Last Stone Weight",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Max-heap: pop the two biggest, push back the difference."
+        },
+        {
+          "slug": "kth-largest-element-in-a-stream",
+          "title": "Kth Largest Element in a Stream",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Min-heap of size k; its top is the answer."
+        },
+        {
+          "slug": "kth-largest-element-in-an-array",
+          "title": "Kth Largest Element in an Array",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Same trick: a min-heap of size k over the array."
+        },
+        {
+          "slug": "k-closest-points-to-origin",
+          "title": "K Closest Points to Origin",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Max-heap of size k by squared distance x*x + y*y."
+        },
+        {
+          "slug": "task-scheduler",
+          "title": "Task Scheduler",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Max-heap of counts; run up to n+1 tasks per round."
+        },
+        {
+          "slug": "design-twitter",
+          "title": "Design Twitter",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Merge followees' recent tweets with a heap by timestamp."
+        },
+        {
+          "slug": "find-median-from-data-stream",
+          "title": "Find Median from Data Stream",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Max-heap for the lower half, min-heap for the upper half."
+        }
+      ]
+    },
+    {
+      "id": "graphs",
+      "step": 11,
+      "title": "Graphs: BFS & DFS",
+      "tier": 2,
+      "weeks": "Weeks 11–12",
+      "why": "Grids, maps and networks are all graphs, and once trees feel okay, graphs are just the same DFS and BFS plus a visited set.",
+      "learn": [
+        "A graph is nodes joined by edges. A tree is a graph with no loops. Graph traversal is tree traversal plus a visited set, so you never go in circles.",
+        "Adjacency list: vector<vector<int>> adj(n). For each edge {u, v}, do adj[u].push_back(v), and adj[v].push_back(u) if undirected. adj[u] lists u's neighbours.",
+        "Visited set: mark a node the moment you reach it (in BFS, when you push it). Skip this and loops make you walk forever.",
+        "A grid is a graph too: each cell is a node, and its up/down/left/right cells are neighbours. Loop over dr = {-1,1,0,0}, dc = {0,0,-1,1} and check bounds.",
+        "DFS dives deep and is short to write. BFS spreads out in rings, so it finds the fewest steps when every step costs the same.",
+        "Counting groups (islands, regions)? Loop over every cell or node. Each unvisited one starts a new DFS and adds 1 to the count."
+      ],
+      "spot": "A grid of cells, words like connected, islands, regions or fewest steps, or a list of edges or neighbours.",
+      "template": "int dr[4] = {-1, 1, 0, 0}, dc[4] = {0, 0, -1, 1};   // BFS on a grid. dr/dc = up, down, left, right\nint R = grid.size(), C = grid[0].size();\nvector<vector<bool>> seen(R, vector<bool>(C, false));\nqueue<pair<int,int>> q; q.push({sr, sc}); seen[sr][sc] = true;\nwhile (!q.empty()) {\n    auto [r, c] = q.front(); q.pop();\n    for (int d = 0; d < 4; d++) {\n        int nr = r + dr[d], nc = c + dc[d];\n        if (nr < 0 || nc < 0 || nr >= R || nc >= C) continue;  // off the grid\n        if (seen[nr][nc] || grid[nr][nc] == '0') continue;    // seen, or water\n        seen[nr][nc] = true; q.push({nr, nc});                // mark when you push\n    }\n}\n// DFS on an adjacency list (n nodes, edges = {u, v} pairs, undirected)\nvector<vector<int>> adj(n); vector<bool> vis(n, false);\nfor (auto& e : edges) { adj[e[0]].push_back(e[1]); adj[e[1]].push_back(e[0]); }\nfunction<void(int)> dfs = [&](int u) {\n    vis[u] = true;                                       // mark, then visit neighbours\n    for (int v : adj[u]) if (!vis[v]) dfs(v);\n};",
+      "problems": [
+        {
+          "slug": "find-if-path-exists-in-graph",
+          "title": "Find if Path Exists in Graph",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Build an adjacency list, DFS from source, check destination is visited."
+        },
+        {
+          "slug": "flood-fill",
+          "title": "Flood Fill",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "DFS to neighbours with the old color. Same color already? Return."
+        },
+        {
+          "slug": "number-of-islands",
+          "title": "Number of Islands",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Each unvisited '1' starts a DFS that sinks its whole island."
+        },
+        {
+          "slug": "max-area-of-island",
+          "title": "Max Area of Island",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Same as islands, but DFS returns how many cells it covered."
+        },
+        {
+          "slug": "clone-graph",
+          "title": "Clone Graph",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Hash map from old node to its copy; DFS through neighbours."
+        },
+        {
+          "slug": "rotting-oranges",
+          "title": "Rotting Oranges",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Queue every rotten orange first; each BFS level is one minute."
+        },
+        {
+          "slug": "surrounded-regions",
+          "title": "Surrounded Regions",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "DFS from border 'O's first; those survive. Flip the rest."
+        },
+        {
+          "slug": "pacific-atlantic-water-flow",
+          "title": "Pacific Atlantic Water Flow",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Walk uphill from each ocean's border; keep cells both oceans reach."
+        },
+        {
+          "slug": "word-ladder",
+          "title": "Word Ladder",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "BFS over words; neighbours differ by one letter. Levels = steps."
+        }
+      ]
+    },
+    {
+      "id": "advanced-graphs",
+      "step": 12,
+      "title": "Graphs: Topological Sort, Union-Find, Dijkstra",
+      "tier": 2,
+      "weeks": "Week 12",
+      "why": "Lots of 'order these tasks', 'are these connected?' and 'cheapest route' questions are one of these three tools in disguise.",
+      "learn": [
+        "Topological sort puts tasks in an order where each task comes after the things it depends on. Like getting dressed: socks before shoes.",
+        "Kahn's way: count each node's in-degree (arrows coming in). Queue every node with 0. Pop one, remove its outgoing arrows, queue anything that drops to 0.",
+        "If you popped fewer than n nodes, some never reached 0. That means there's a cycle, so no valid order exists. That's Course Schedule.",
+        "Union-Find (DSU) tracks groups. find(x) returns x's group leader; unite(a, b) merges two groups. If a and b already share a leader, that edge closes a cycle.",
+        "Dijkstra is BFS for weighted edges. Keep a min-heap of {distance, node} and always pop the closest. Skip popped entries worse than the best distance you know.",
+        "Common mistakes: forgetting parent[i] = i at the start, getting edge direction backwards in topo sort, and using Dijkstra with negative weights (it breaks)."
+      ],
+      "spot": "'X must come before Y' means topo sort. 'Same group?', 'merge', or 'extra edge' means Union-Find. Weighted shortest path or cheapest cost means Dijkstra.",
+      "template": "vector<int> parent;   // Union-Find (DSU): which group is each node in? Start: parent[i] = i\nint find(int x) { return parent[x] == x ? x : parent[x] = find(parent[x]); }  // group leader\nbool unite(int a, int b) {                   // false = already in the same group (a cycle!)\n    a = find(a); b = find(b);\n    if (a == b) return false;\n    parent[a] = b; return true;\n}\n// Dijkstra: always finish the closest node first. adj[u] = list of {v, weight}.\nvector<int> dijkstra(int n, vector<vector<pair<int,int>>>& adj, int src) {\n    vector<int> dist(n, INT_MAX);\n    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<>> pq;  // {dist, node}, smallest on top\n    dist[src] = 0; pq.push({0, src});\n    while (!pq.empty()) {\n        auto [d, u] = pq.top(); pq.pop();\n        if (d > dist[u]) continue;                // outdated entry: skip it\n        for (auto [v, w] : adj[u])\n            if (d + w < dist[v]) { dist[v] = d + w; pq.push({dist[v], v}); }\n    }\n    return dist;\n}",
+      "problems": [
+        {
+          "slug": "find-the-town-judge",
+          "title": "Find the Town Judge",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Count trust in and out; the judge has n-1 in, 0 out."
+        },
+        {
+          "slug": "course-schedule",
+          "title": "Course Schedule",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Kahn's topo sort. Did every course make it out of the queue?"
+        },
+        {
+          "slug": "course-schedule-ii",
+          "title": "Course Schedule II",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Same as Course Schedule; return the order you popped them."
+        },
+        {
+          "slug": "number-of-provinces",
+          "title": "Number of Provinces",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Unite every connected pair, then count the group leaders left."
+        },
+        {
+          "slug": "redundant-connection",
+          "title": "Redundant Connection",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Unite edges in order; the first one that fails is the answer."
+        },
+        {
+          "slug": "network-delay-time",
+          "title": "Network Delay Time",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Dijkstra from k; answer is the largest distance, or -1."
+        },
+        {
+          "slug": "path-with-minimum-effort",
+          "title": "Path With Minimum Effort",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Dijkstra on the grid; a path's cost is its biggest single step."
+        },
+        {
+          "slug": "min-cost-to-connect-all-points",
+          "title": "Min Cost to Connect All Points",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Sort all pairs by distance; unite the cheapest first (Kruskal)."
+        },
+        {
+          "slug": "cheapest-flights-within-k-stops",
+          "title": "Cheapest Flights Within K Stops",
+          "diff": "Medium",
+          "level": "stretch",
+          "hint": "Relax every flight k+1 times, using last round's prices each time."
+        }
+      ]
+    },
+    {
+      "id": "dp-1d",
+      "step": 13,
+      "title": "Dynamic Programming: 1D",
+      "tier": 2,
+      "weeks": "Weeks 13–14",
+      "why": "DP shows up in most product-company OAs, and once you see it as 'recursion that remembers', it stops feeling like magic.",
+      "learn": [
+        "DP is recursion with memory. If your recursion solves the same small problem again and again, save each answer the first time and reuse it.",
+        "The recipe: (1) write the plain recursion, (2) make a memo array full of -1, (3) check the memo before working, store the answer after.",
+        "First say in words what solve(i) means, e.g. 'the most money from house i to the end'. Getting that sentence right is most of the work.",
+        "Then ask: what choices do I have at i, and when do I stop (the base case)? House Robber: rob i and jump to i+2, or skip to i+1.",
+        "Optional last step: turn the memo into a loop called a table. Fill dp[] in the order the recursion needs it, usually from the end backwards.",
+        "Common mistakes: no base case, using 0 for 'not solved' when 0 can be a real answer (use -1), and forgetting to store before returning."
+      ],
+      "spot": "'How many ways', 'minimum/maximum', or 'is it possible' where each step is a choice, and plain recursion keeps solving the same thing again.",
+      "template": "// House Robber as recursion + memo. solve(i) = most money from house i to the end.\nint solve(int i, vector<int>& nums, vector<int>& memo) {\n    if (i >= (int)nums.size()) return 0;            // base case: no houses left\n    if (memo[i] != -1) return memo[i];              // solved before? reuse it\n    int take = nums[i] + solve(i + 2, nums, memo);  // rob house i, skip the next one\n    int skip = solve(i + 1, nums, memo);            // don't rob house i\n    return memo[i] = max(take, skip);               // save the answer, then return it\n}\nint rob(vector<int>& nums) {\n    int n = nums.size();\n    vector<int> memo(n, -1);                        // -1 means \"not solved yet\"\n    return solve(0, nums, memo);\n}\n// Optional table version: same rule, filled from the back.\n// vector<int> dp(n + 2, 0);\n// for (int i = n - 1; i >= 0; i--) dp[i] = max(nums[i] + dp[i + 2], dp[i + 1]);\n// return dp[0];",
+      "problems": [
+        {
+          "slug": "climbing-stairs",
+          "title": "Climbing Stairs",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Your last move was 1 step or 2; add those counts."
+        },
+        {
+          "slug": "min-cost-climbing-stairs",
+          "title": "Min Cost Climbing Stairs",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "From step i: pay cost[i], then take the cheaper next jump."
+        },
+        {
+          "slug": "house-robber",
+          "title": "House Robber",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "At each house: rob it and skip one, or skip it."
+        },
+        {
+          "slug": "house-robber-ii",
+          "title": "House Robber II",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Run House Robber twice: without the first house, then without the last."
+        },
+        {
+          "slug": "coin-change",
+          "title": "Coin Change",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "solve(amount): try each coin as the next one, keep the fewest."
+        },
+        {
+          "slug": "decode-ways",
+          "title": "Decode Ways",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "At i, decode one digit or two. A '0' alone is invalid."
+        },
+        {
+          "slug": "word-break",
+          "title": "Word Break",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "solve(i): try each dictionary word that starts at i, recurse after it."
+        },
+        {
+          "slug": "longest-increasing-subsequence",
+          "title": "Longest Increasing Subsequence",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "solve(i) = longest run ending at i; look back at smaller numbers."
+        },
+        {
+          "slug": "longest-palindromic-substring",
+          "title": "Longest Palindromic Substring",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Expand outward from every center: each letter and each gap."
+        },
+        {
+          "slug": "maximum-product-subarray",
+          "title": "Maximum Product Subarray",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Track both the max and min product so far; negatives swap them."
+        },
+        {
+          "slug": "partition-equal-subset-sum",
+          "title": "Partition Equal Subset Sum",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Can some subset reach total/2? Take or skip each number."
+        }
+      ]
+    },
+    {
+      "id": "dp-2d",
+      "step": 14,
+      "title": "Dynamic Programming: 2D",
+      "tier": 2,
+      "weeks": "Weeks 15–16",
+      "why": "When a problem has two moving parts, like two strings or a row and a column, you need two indices. That's all '2D DP' means.",
+      "learn": [
+        "Same recipe as 1D: recursion, then memo, then (optionally) a table. The only change is that solve() takes two numbers, so the memo is a grid.",
+        "Grids: solve(r, c) = best way to reach cell (r, c). You usually arrive from above or from the left, so combine those two answers.",
+        "Two strings: solve(i, j) = answer for a[i..] and b[j..]. If a[i] == b[j], move both forward. If not, try moving just one.",
+        "The memo is vector<vector<int>> memo(n, vector<int>(m, -1)). Check it first and store before returning, exactly like 1D.",
+        "Take-or-skip problems (Coin Change II, Target Sum): solve(i, left) means 'item i, with this much left'. The second index is your budget.",
+        "Common mistakes: off-by-one at the end of a string, filling the table in the wrong order, and counting the same combination twice."
+      ],
+      "spot": "Two strings to compare, a grid to walk, or 'pick items with a limit', where brute force would try every path or every combination.",
+      "template": "// LCS as recursion + memo. Two strings -> two indices -> a 2D memo.\n// solve(i, j) = LCS length of a[i..] and b[j..]\nint solve(int i, int j, string& a, string& b, vector<vector<int>>& memo) {\n    if (i == (int)a.size() || j == (int)b.size()) return 0;   // one string is used up\n    if (memo[i][j] != -1) return memo[i][j];                  // solved before? reuse it\n    if (a[i] == b[j]) return memo[i][j] = 1 + solve(i + 1, j + 1, a, b, memo);\n    return memo[i][j] = max(solve(i + 1, j, a, b, memo),      // skip a letter of a\n                            solve(i, j + 1, a, b, memo));     // or skip a letter of b\n}\nint longestCommonSubsequence(string a, string b) {\n    vector<vector<int>> memo(a.size(), vector<int>(b.size(), -1));\n    return solve(0, 0, a, b, memo);\n}\n// Optional table version: dp has (n+1) x (m+1) zeros, filled from the bottom-right.\n// for (int i = n - 1; i >= 0; i--) for (int j = m - 1; j >= 0; j--)\n//     dp[i][j] = a[i] == b[j] ? 1 + dp[i+1][j+1] : max(dp[i+1][j], dp[i][j+1]);",
+      "problems": [
+        {
+          "slug": "pascals-triangle",
+          "title": "Pascal's Triangle",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Each number is the sum of the two above it."
+        },
+        {
+          "slug": "unique-paths",
+          "title": "Unique Paths",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Ways into a cell: from above plus from the left."
+        },
+        {
+          "slug": "minimum-path-sum",
+          "title": "Minimum Path Sum",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Like Unique Paths, but take the smaller neighbour plus this cell."
+        },
+        {
+          "slug": "longest-common-subsequence",
+          "title": "Longest Common Subsequence",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Letters match: 1 + move both. Otherwise: best of moving either."
+        },
+        {
+          "slug": "coin-change-ii",
+          "title": "Coin Change II",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "solve(i, amount): use coin i again, or move to the next coin."
+        },
+        {
+          "slug": "target-sum",
+          "title": "Target Sum",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Each number gets + or -. Memo on (index, sum so far)."
+        },
+        {
+          "slug": "best-time-to-buy-and-sell-stock-with-cooldown",
+          "title": "Best Time to Buy and Sell Stock with Cooldown",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "State = (day, holding or not). Selling makes you skip a day."
+        },
+        {
+          "slug": "edit-distance",
+          "title": "Edit Distance",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Match: move both. Else 1 + min of insert, delete, replace."
+        },
+        {
+          "slug": "interleaving-string",
+          "title": "Interleaving String",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "solve(i, j): the next letter of s3 comes from s1 or s2."
+        },
+        {
+          "slug": "longest-increasing-path-in-a-matrix",
+          "title": "Longest Increasing Path in a Matrix",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "DFS from every cell with a memo; only step to bigger neighbours."
+        },
+        {
+          "slug": "distinct-subsequences",
+          "title": "Distinct Subsequences",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "If s[i] == t[j], use it or skip it; otherwise skip s[i]."
+        }
+      ]
+    },
+    {
+      "id": "greedy",
+      "step": 15,
+      "title": "Greedy",
+      "tier": 2,
+      "weeks": "Week 17",
+      "why": "Greedy answers are short and fast, and interviewers love asking 'why does this work?', so learning the reasoning pays off twice.",
+      "learn": [
+        "Greedy means: at each step, make the choice that looks best right now, and never go back to change it.",
+        "It only works if you can say why the local best choice is safe, meaning it never blocks a better answer later on.",
+        "Quick check: try to break your idea with a tiny example on paper. If you can't, and you can explain why, it's probably right.",
+        "Sorting first is very common: smallest cookie to the least greedy child, earliest-ending interval first, and so on.",
+        "Kadane (Maximum Subarray): keep a running sum. If it goes negative, drop it and start fresh, because it can only drag later sums down.",
+        "If greedy fails on a small example, the problem probably needs DP instead. That's normal, not a failure."
+      ],
+      "spot": "'Minimum number of…', 'can you reach…', or 'maximum you can get', where sorting or one pass with a running best looks like enough.",
+      "template": "// Kadane (Maximum Subarray): at each number, keep the running sum or start fresh.\nint maxSubArray(vector<int>& nums) {\n    int cur = 0, best = INT_MIN;\n    for (int x : nums) {\n        cur = max(x, cur + x);     // a negative running sum only drags you down: drop it\n        best = max(best, cur);\n    }\n    return best;\n}\n// \"Farthest reach\" (Jump Game): remember the farthest index you can get to so far.\nbool canJump(vector<int>& nums) {\n    int reach = 0;\n    for (int i = 0; i < (int)nums.size(); i++) {\n        if (i > reach) return false;          // you can't even get to i: stuck\n        reach = max(reach, i + nums[i]);\n    }\n    return true;\n}",
+      "problems": [
+        {
+          "slug": "assign-cookies",
+          "title": "Assign Cookies",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Sort both; give each child the smallest cookie that works."
+        },
+        {
+          "slug": "lemonade-change",
+          "title": "Lemonade Change",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Count your 5s and 10s. For a 20, give a 10 first."
+        },
+        {
+          "slug": "maximum-subarray",
+          "title": "Maximum Subarray",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Running sum; start fresh whenever it would go negative."
+        },
+        {
+          "slug": "jump-game",
+          "title": "Jump Game",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Track the farthest index you can reach so far."
+        },
+        {
+          "slug": "jump-game-ii",
+          "title": "Jump Game II",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Think BFS levels: each jump covers a whole range of indices."
+        },
+        {
+          "slug": "gas-station",
+          "title": "Gas Station",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Total gas < total cost means impossible. Else restart after each deficit."
+        },
+        {
+          "slug": "partition-labels",
+          "title": "Partition Labels",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Note each letter's last index; cut when you reach the farthest."
+        },
+        {
+          "slug": "hand-of-straights",
+          "title": "Hand of Straights",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Always start a group from the smallest card you have left."
+        },
+        {
+          "slug": "valid-parenthesis-string",
+          "title": "Valid Parenthesis String",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Track a range: the fewest and most open brackets possible."
+        }
+      ]
+    },
+    {
+      "id": "intervals",
+      "step": 16,
+      "title": "Intervals",
+      "tier": 2,
+      "weeks": "Week 17",
+      "why": "Interval questions (meetings, bookings, time ranges) are common in OAs, and almost all of them start with the same move: sort.",
+      "learn": [
+        "An interval is just [start, end]. Most interval problems get easy once you sort by start (sometimes by end).",
+        "After sorting, the next interval overlaps the current one if it starts before the current one ends: next.start <= cur.end.",
+        "Merging: keep a result list. If the new interval overlaps the last one, stretch the last one's end. Otherwise, add it as a new interval.",
+        "Fewest removals or fewest arrows: sort by end and greedily keep whatever finishes first. It leaves the most room for the rest.",
+        "Common mistakes: forgetting to sort, mixing up < and <= (do touching intervals count as overlapping?), and not taking the max end when merging."
+      ],
+      "spot": "The input is a list of [start, end] pairs, or the question says 'overlap', 'merge', 'meetings', 'schedule' or 'ranges'.",
+      "template": "// Merge intervals: sort by start, then either stretch the last one or add a new one.\nvector<vector<int>> merge(vector<vector<int>>& intervals) {\n    sort(intervals.begin(), intervals.end());           // sorts by start first\n    vector<vector<int>> res;\n    for (auto& cur : intervals) {\n        if (res.empty() || res.back()[1] < cur[0])      // no overlap with the last one\n            res.push_back(cur);\n        else                                            // overlap: stretch the end\n            res.back()[1] = max(res.back()[1], cur[1]);\n    }\n    return res;\n}",
+      "problems": [
+        {
+          "slug": "summary-ranges",
+          "title": "Summary Ranges",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Walk the array; start a new range when numbers stop being consecutive."
+        },
+        {
+          "slug": "merge-intervals",
+          "title": "Merge Intervals",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Sort by start, then stretch or add. That's the template."
+        },
+        {
+          "slug": "insert-interval",
+          "title": "Insert Interval",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Copy intervals before it, merge the overlapping middle, copy the rest."
+        },
+        {
+          "slug": "non-overlapping-intervals",
+          "title": "Non-overlapping Intervals",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Sort by end; keep whatever finishes first, count the rest."
+        },
+        {
+          "slug": "minimum-number-of-arrows-to-burst-balloons",
+          "title": "Minimum Number of Arrows to Burst Balloons",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Sort by end; shoot at an end, skip balloons it already hit."
+        },
+        {
+          "slug": "interval-list-intersections",
+          "title": "Interval List Intersections",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Two pointers; overlap is [bigger start, smaller end]. Advance the earlier end."
+        },
+        {
+          "slug": "minimum-interval-to-include-each-query",
+          "title": "Minimum Interval to Include Each Query",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Sort queries and intervals; keep a min-heap of sizes as you sweep."
+        }
+      ]
+    },
+    {
+      "id": "tries",
+      "step": 17,
+      "title": "Tries (optional)",
+      "tier": 3,
+      "weeks": "Week 18",
+      "why": "Tries make 'starts with' and autocomplete questions fast, and Amazon-style questions like search suggestions use them.",
+      "learn": [
+        "A trie is a tree of letters. Each node has up to 26 children, one per letter, and a word is a path from the root.",
+        "Each node also has an isEnd flag meaning 'a word finishes here'. Without it, you couldn't tell the word 'app' from the start of 'apple'.",
+        "Insert: walk letter by letter, creating missing children. Search: walk the same way and fail if a child is missing, then check isEnd.",
+        "startsWith is search without the isEnd check. A lookup costs only the word's length, no matter how many words are stored.",
+        "Wildcards like '.' (Add and Search Words): at that node, try every child with recursion. It's just DFS on the trie."
+      ],
+      "spot": "Lots of words plus 'prefix', 'starts with', 'autocomplete' or 'dictionary', or searching many words at once in a grid.",
+      "template": "struct TrieNode {\n    TrieNode* child[26] = {};   // one slot per letter; nullptr = no word goes this way\n    bool isEnd = false;         // true if a word finishes at this node\n};\nTrieNode* root = new TrieNode();\nvoid insert(const string& word) {\n    TrieNode* cur = root;\n    for (char c : word) {\n        if (!cur->child[c - 'a']) cur->child[c - 'a'] = new TrieNode();  // make the path\n        cur = cur->child[c - 'a'];\n    }\n    cur->isEnd = true;\n}\nTrieNode* walk(const string& s) {   // follow s letter by letter; nullptr if the path breaks\n    TrieNode* cur = root;\n    for (char c : s) { cur = cur->child[c - 'a']; if (!cur) return nullptr; }\n    return cur;\n}\n// search(w):     TrieNode* n = walk(w); return n && n->isEnd;\n// startsWith(p): return walk(p) != nullptr;",
+      "problems": [
+        {
+          "slug": "counting-words-with-a-given-prefix",
+          "title": "Counting Words With a Given Prefix",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Check each word's start. Then redo it with a trie for practice."
+        },
+        {
+          "slug": "implement-trie-prefix-tree",
+          "title": "Implement Trie (Prefix Tree)",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Node = 26 child pointers + isEnd flag. Start from the template."
+        },
+        {
+          "slug": "design-add-and-search-words-data-structure",
+          "title": "Design Add and Search Words Data Structure",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "On '.', recurse into every child that isn't null."
+        },
+        {
+          "slug": "search-suggestions-system",
+          "title": "Search Suggestions System",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Sort products first; each trie node keeps its first 3 words."
+        },
+        {
+          "slug": "replace-words",
+          "title": "Replace Words",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Put roots in a trie; swap each word for its shortest root."
+        },
+        {
+          "slug": "word-search-ii",
+          "title": "Word Search II",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Load all words into a trie; DFS the grid along it."
+        }
+      ]
+    },
+    {
+      "id": "bits",
+      "step": 18,
+      "title": "Bit Manipulation (optional)",
+      "tier": 3,
+      "weeks": "Week 18",
+      "why": "Bit questions are short OA warm-ups, and they come down to a handful of tricks you can learn in an afternoon.",
+      "learn": [
+        "An int is 32 bits (0s and 1s). Bit operators work on all of them at once: & (both 1), | (either 1), ^ (different), ~ (flip all).",
+        "x >> i shifts bits right by i. So (x >> i) & 1 checks bit i, and 1 << i has only bit i on.",
+        "XOR magic: a ^ a = 0 and a ^ 0 = a. XOR everything together and the pairs cancel, leaving the odd one out.",
+        "x & (x - 1) removes the lowest 1-bit. Repeat until x is 0 and count the steps to count the 1s.",
+        "When shifting a whole number around, use uint32_t (unsigned) so the sign bit doesn't cause surprises."
+      ],
+      "spot": "'Without extra space', 'appears once / every other appears twice', 'count the 1 bits', powers of two, or numbers that come in pairs.",
+      "template": "// Handy bit tricks (x is an int, i is a bit position from 0 to 31)\nbool on     = (x >> i) & 1;       // is bit i a 1?\nint  setOn  = x | (1 << i);       // turn bit i on\nint  setOff = x & ~(1 << i);      // turn bit i off\nint  flip   = x ^ (1 << i);       // flip bit i\nint  noLow  = x & (x - 1);        // remove the lowest 1-bit (loop this to count 1s)\nint  ones   = __builtin_popcount(x);  // count 1-bits directly (g++ built-in)\n// XOR facts: a ^ a = 0 and a ^ 0 = a, so pairs cancel out (Single Number)\n// Shifting a whole number? Use uint32_t so the sign bit can't surprise you.",
+      "problems": [
+        {
+          "slug": "single-number",
+          "title": "Single Number",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "XOR all the numbers; the pairs cancel out."
+        },
+        {
+          "slug": "number-of-1-bits",
+          "title": "Number of 1 Bits",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Use n & (n-1) to drop one 1-bit per step."
+        },
+        {
+          "slug": "missing-number",
+          "title": "Missing Number",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "XOR all indices 0..n with all values, or use the sum formula."
+        },
+        {
+          "slug": "counting-bits",
+          "title": "Counting Bits",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Reuse earlier answers: i has the bits of i/2, plus maybe one."
+        },
+        {
+          "slug": "reverse-bits",
+          "title": "Reverse Bits",
+          "diff": "Easy",
+          "level": "extra",
+          "hint": "32 times: take n's last bit and push it onto the result."
+        },
+        {
+          "slug": "sum-of-two-integers",
+          "title": "Sum of Two Integers",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "XOR adds without carrying; AND shifted left gives the carry."
+        }
+      ]
+    },
+    {
+      "id": "mixed-practice",
+      "step": 19,
+      "title": "Mixed timed practice (OA mode)",
+      "tier": 1,
+      "weeks": "Weeks 19–26",
+      "why": "Real OAs never tell you the pattern, so this phase trains the skill that matters most: spotting which tool a new question needs.",
+      "learn": [
+        "Do timed sets: 2 problems in 60–75 minutes, like a real OA. Stop when time is up, even if you're not finished.",
+        "Before coding, spend 5 minutes guessing the pattern and write your guess down. Only then peek at the hint to check yourself.",
+        "Redo everything in your Revisit queue. Solving a problem a second time, from scratch, is what makes it stick.",
+        "Take a few real past OAs or LeetCode weekly contests in exam conditions: timer on, no notes, no searching.",
+        "After each set, write one line per problem: the pattern, and the clue you missed. That list becomes your personal cheat sheet."
+      ],
+      "spot": "Anything goes. Quick checklist: sorted → binary search; subarray or substring → sliding window; 'ways' or min/max with choices → DP; connections → graph.",
+      "template": "",
+      "problems": [
+        {
+          "slug": "find-the-difference",
+          "title": "Find the Difference",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Pattern: XOR or letter counting"
+        },
+        {
+          "slug": "maximum-units-on-a-truck",
+          "title": "Maximum Units on a Truck",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Pattern: greedy + sorting"
+        },
+        {
+          "slug": "kth-missing-positive-number",
+          "title": "Kth Missing Positive Number",
+          "diff": "Easy",
+          "level": "core",
+          "hint": "Pattern: binary search"
+        },
+        {
+          "slug": "sort-colors",
+          "title": "Sort Colors",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pattern: two pointers (three-way partition)"
+        },
+        {
+          "slug": "find-all-anagrams-in-a-string",
+          "title": "Find All Anagrams in a String",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pattern: fixed-size sliding window + letter counts"
+        },
+        {
+          "slug": "asteroid-collision",
+          "title": "Asteroid Collision",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pattern: stack"
+        },
+        {
+          "slug": "rotate-list",
+          "title": "Rotate List",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pattern: linked list (length + reconnect)"
+        },
+        {
+          "slug": "top-k-frequent-words",
+          "title": "Top K Frequent Words",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pattern: hash map + heap (or custom sort)"
+        },
+        {
+          "slug": "open-the-lock",
+          "title": "Open the Lock",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pattern: BFS over states"
+        },
+        {
+          "slug": "perfect-squares",
+          "title": "Perfect Squares",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pattern: 1D DP (like Coin Change)"
+        },
+        {
+          "slug": "all-nodes-distance-k-in-binary-tree",
+          "title": "All Nodes Distance K in Binary Tree",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pattern: tree to graph, then BFS"
+        },
+        {
+          "slug": "car-pooling",
+          "title": "Car Pooling",
+          "diff": "Medium",
+          "level": "core",
+          "hint": "Pattern: intervals sweep (difference array)"
+        },
+        {
+          "slug": "next-permutation",
+          "title": "Next Permutation",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Pattern: scan from the right, swap, reverse"
+        },
+        {
+          "slug": "remove-k-digits",
+          "title": "Remove K Digits",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Pattern: monotonic stack + greedy"
+        },
+        {
+          "slug": "minimum-cost-for-tickets",
+          "title": "Minimum Cost For Tickets",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Pattern: 1D DP over days"
+        },
+        {
+          "slug": "maximal-square",
+          "title": "Maximal Square",
+          "diff": "Medium",
+          "level": "extra",
+          "hint": "Pattern: 2D DP on a grid"
+        },
+        {
+          "slug": "candy",
+          "title": "Candy",
+          "diff": "Hard",
+          "level": "stretch",
+          "hint": "Pattern: greedy, two passes (left and right)"
+        }
+      ]
+    }
+  ]
+}
