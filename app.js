@@ -42,7 +42,7 @@ function showAch(){if(achT||!achQueue.length)return;const a=achQueue.shift(),el=
 let lvT=null;
 /* never stack a level-up on top of an open sheet (e.g. the unlock card): wait until it's closed */
 let celebrating=false;
-const sheetFree=()=>new Promise(r=>{const t0=Date.now();(function w(){if(($('sheet').hidden&&!celebrating)||Date.now()-t0>120000)r();else setTimeout(w,250);})();});
+const sheetFree=()=>new Promise(r=>{const t0=Date.now();(function w(){if((($('sheet').hidden||$('sheet').classList.contains('closing'))&&!celebrating)||Date.now()-t0>120000)r();else setTimeout(w,250);})();});
 async function levelUp(lv){await sheetFree();if(fx)await fxCelebrate('levelup');const el=$('lvup');el.innerHTML=horizon('lv')+`<div><small>LEVEL UP</small><b>${lv.level}</b><p>${esc(lv.title)}</p><em>Tap to continue</em></div>`;el.hidden=false;blip('level');confetti(40);mood('dance',2600);setTimeout(()=>sayQ('level'),600);renderDuck();clearTimeout(lvT);lvT=setTimeout(()=>{el.hidden=true;},2600);}
 function recordAch(silent){
   if(!loaded)return;const ids=newAchievements(topics,state,now(),L());if(!ids.length)return;
@@ -94,6 +94,100 @@ function horizon(id,cls,gold){
 }
 function sunMini(id,cls){return `<svg class="${cls||''}" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="su${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd86b"/><stop offset=".55" stop-color="#ffa45c"/><stop offset="1" stop-color="#ff5fc8"/></linearGradient><mask id="sum${id}"><rect width="120" height="120" fill="#fff"/><rect y="70" width="120" height="3" fill="#000"/><rect y="80" width="120" height="4" fill="#000"/><rect y="91" width="120" height="5" fill="#000"/></mask></defs><circle cx="60" cy="60" r="46" fill="url(#su${id})" mask="url(#sum${id})"/></svg>`;}
 
+/* ---------- motion: one calm system (mirrors the CSS tokens --e-* / --d*) ---------- */
+const EASE={out:'cubic-bezier(.22,1,.36,1)',emph:'cubic-bezier(.2,0,0,1)',spring:'cubic-bezier(.34,1.56,.64,1)',in:'cubic-bezier(.4,0,1,1)'},DUR={s:120,m:200,l:320};
+const motion=()=>!reduced()&&!qs.has('nomotion');
+function anim(el,kf,opt){if(!el||!el.animate||!motion())return null;try{return el.animate(kf,opt);}catch(e){return null;}}
+const appear=(el,dy,dur)=>anim(el,[{opacity:0,transform:`translateY(${dy==null?6:dy}px)`},{opacity:1,transform:'none'}],{duration:dur||DUR.m,easing:EASE.out});
+function stagger(els,base){els.slice(0,6).forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:DUR.l,delay:(base||0)+i*40,easing:EASE.out,fill:'backwards'}));}
+const popEl=el=>anim(el,[{transform:'scale(1)'},{transform:'scale(1.22)',offset:.35},{transform:'scale(1)'}],{duration:DUR.l,easing:EASE.out});
+const inView=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight;};
+/* numbers: a change of 1–3 pops, bigger changes tick up (≤600 ms); data-cu1 also counts up the first time it's seen */
+const NUMS=new Map();
+function countUp(el,from,to,final){
+  const comma=/,/.test(final),fmt=n=>comma?n.toLocaleString():String(n),t0=performance.now(),dur=Math.min(600,260+Math.abs(to-from)*4);
+  el.textContent=fmt(from);
+  (function f(t){if(!el.isConnected)return;const k=Math.min(1,Math.max(0,(t-t0)/dur)),e=1-Math.pow(1-k,3);el.textContent=k>=1?final:fmt(Math.round(from+(to-from)*e));if(k<1)requestAnimationFrame(f);})(t0);
+}
+function numFx(root){
+  if(!root)return;
+  root.querySelectorAll('[data-cu]').forEach(el=>{
+    const key=el.dataset.cu,txt=el.textContent.trim(),v=parseInt(txt.replace(/[^\d-]/g,''),10);if(!Number.isFinite(v))return;
+    const prev=NUMS.get(key);NUMS.set(key,v);
+    if(!motion()||!inView(el))return;
+    if(prev===undefined){if(el.hasAttribute('data-cu1')&&v>3&&v<1e6)countUp(el,0,v,txt);return;}
+    if(prev===v)return;
+    if(Math.abs(v-prev)<=3)popEl(el);else countUp(el,prev,v,txt);
+  });
+}
+/* bars fill with a transform (no layout); keyed so only real changes animate */
+const BARS=new Map();
+function barFx(root,first){
+  if(!root)return;let i=0;
+  root.querySelectorAll('.bar>i,.lvbar>i').forEach(el=>{
+    const key=el.parentElement.dataset.bk||(root.id||'r')+':'+(i++),w=parseFloat(el.style.width);if(!Number.isFinite(w))return;
+    const prev=BARS.get(key);BARS.set(key,w);
+    if(!motion()||w<=0||!inView(el))return;
+    const from=prev===undefined?(first?0:null):(Math.abs(prev-w)>.5?prev:null);
+    if(from===null||(key==='lv'&&from>w))return;
+    anim(el,[{transform:`scaleX(${Math.max(0,from/w).toFixed(4)})`},{transform:'none'}],{duration:Math.min(600,DUR.l+Math.abs(w-from)*3),easing:EASE.out});
+    if(key==='lv'&&prev!==undefined&&w>prev){const b=el.parentElement;b.classList.remove('sweep');void b.offsetWidth;b.classList.add('sweep');setTimeout(()=>b.classList.remove('sweep'),1000);}
+  });
+}
+let ringPrev;
+function ringFx(){
+  const el=document.querySelector('#heroRing .rv'),C=2*Math.PI*52,f=el?(parseFloat(el.getAttribute('stroke-dasharray'))||0)/C:0,prev=ringPrev;ringPrev=f;
+  if(!el||!motion()||!inView(el))return;
+  const from=prev===undefined?0:Math.abs(prev-f)>.001?prev:null;if(from==null)return;
+  anim(el,[{strokeDasharray:`${(from*C).toFixed(1)} ${C.toFixed(1)}`},{strokeDasharray:`${(f*C).toFixed(1)} ${C.toFixed(1)}`}],{duration:Math.min(600,DUR.l+Math.abs(f-from)*300),easing:EASE.out});
+}
+/* quests that just got done: strike through + a small "+15 XP" float */
+let qPrev=null,qDay='';
+function questFx(){
+  const td=today(),lis=[...document.querySelectorAll('#v-today .ql li[data-q]')];if(!lis.length)return;
+  const done=new Set(lis.filter(l=>l.classList.contains('ok')).map(l=>l.dataset.q));
+  if(qPrev&&qDay===td&&motion())for(const id of done)if(!qPrev.has(id))lis.filter(l=>l.dataset.q===id).forEach(l=>{l.classList.add('just');if(l.offsetParent!==null){const f=document.createElement('i');f.className='qfloat';f.textContent='+15 XP';f.setAttribute('aria-hidden','true');l.appendChild(f);setTimeout(()=>f.remove(),1200);}});
+  qPrev=done;qDay=td;
+}
+/* each view's cards stagger in the first time it's shown, never again */
+const seenViews=new Set();let queueIn=false,justTick=null,firstChrome=true;
+function firstStagger(v){
+  if(v==='today'){stagger([...$('queue').children]);stagger([...$('rail').children],120);}
+  else if(v==='path'){const m=$('map');stagger(m?[...m.querySelectorAll('.zone,.nwrap')]:[...$('plist').children]);}
+  else if(v==='review')stagger([...$('rvbody').children]);
+  else if(v==='progress')stagger([...$('pgbody').children]);
+  else stagger([...document.querySelectorAll('#v-settings .sgrid>.card')]);
+}
+function afterRender(){
+  const root=$('v-'+view),first=loaded&&!seenViews.has(view);
+  if(first){seenViews.add(view);firstStagger(view);}
+  const top=document.querySelector('.top');numFx(top);barFx(top,loaded&&firstChrome);if(loaded)firstChrome=false;
+  numFx(root);barFx(root,first);
+  if(view==='today'){ringFx();questFx();if(queueIn){const f=$('queue').querySelector('.qc.first')||$('queue').firstElementChild;anim(f,[{opacity:0,transform:'translateY(14px) scale(.985)'},{opacity:1,transform:'none'}],{duration:DUR.l,easing:EASE.spring});}}
+  if(view==='path'&&justTick){const r=document.querySelector('[data-row="'+CSS.escape(justTick)+'"]');if(r&&motion()){r.classList.add('tick');setTimeout(()=>r.classList.remove('tick'),700);}}
+  queueIn=false;justTick=null;
+}
+function navBounce(){document.querySelectorAll('.bnav a[aria-current] svg').forEach(s=>anim(s,[{transform:'none'},{transform:'translateY(-4px) scale(1.16)',offset:.4},{transform:'none'}],{duration:360,easing:EASE.out}));}
+/* a stuck-ladder rung body opens with height + fade */
+function reveal(el){
+  if(!motion()||!el)return;const h=el.getBoundingClientRect().height;if(!h)return;el.style.overflow='hidden';
+  const a=anim(el,[{height:'0px',opacity:0,paddingTop:'0px',marginTop:'0px'},{height:h+'px',opacity:1}],{duration:DUR.m,easing:EASE.out});
+  if(a)a.onfinish=a.oncancel=()=>{el.style.overflow='';};else el.style.overflow='';
+}
+/* Quack types his lines; the full line is reserved underneath so the bubble never jumps. Tap to skip. */
+let typeT=null,typeEl=null,typeDone=null;
+function stopType(){if(typeT){clearInterval(typeT);typeT=null;}if(typeEl)typeEl.classList.remove('typing');typeEl=null;typeDone=null;}
+function typeLine(el,line){
+  stopType();
+  if(!motion()||line.length>240){el.textContent=line;return;}
+  el.innerHTML=`<span class="sr">${esc(line)}</span><span class="tyw" aria-hidden="true"><span class="tyg">${esc(line)}</span><span class="ty"></span></span>`;
+  const ty=el.querySelector('.ty');let i=0;typeEl=el;el.classList.add('typing');
+  typeDone=()=>{ty.textContent=line;stopType();};
+  typeT=setInterval(()=>{if(!el.isConnected){stopType();return;}i++;ty.textContent=line.slice(0,i);if(i>=line.length)stopType();},25);
+}
+function plainSay(el,text){if(typeEl===el||(typeEl&&!typeEl.isConnected))stopType();el.textContent=text;}
+document.addEventListener('click',e=>{if(typeDone&&e.target.closest&&e.target.closest('.typing'))typeDone();});
+
 /* ---------- Quack (SVG fallback duck; 3D duck via fx3d.js when available) ---------- */
 const WEAR_ART={
   hoodie:{back:'<path d="M17 40c0-17 11-28 24-28s24 11 24 28c0 6-2 10-5 13l-6-5c2-2 3-5 3-8 0-10-7-18-16-18s-16 8-16 18c0 4 1 7 3 9l-6 5c-3-3-5-8-5-14z" fill="#3a2a5c" stroke="#8f7cff" stroke-width="1.4"/>'},
@@ -133,7 +227,7 @@ function sayQ(kind,vars,ms){
   const line=quackLine(kind,Math.random(),lastLine,vars);if(!line)return;lastLine=line;
   const inFocus=!$('focus').hidden&&$('fMsg');
   const el=inFocus?$('fMsg'):$('heroSay');if(!el)return;
-  sayLock=true;el.classList.add('q');el.textContent=line;
+  sayLock=true;el.classList.add('q');typeLine(el,line);
   clearTimeout(sayT);sayT=setTimeout(()=>{sayLock=false;if(!$('focus').hidden&&$('fMsg')){$('fMsg').classList.remove('q');tickFocus();}else if(view==='today')renderHero();},ms||8000);
 }
 function homeDuck(){const q=$('quack'),slot=$('duckSlot');if(q.parentElement!==slot)slot.appendChild(q);}
@@ -169,12 +263,12 @@ function renderHero(){
   const xpToday=L().byDay[t]||0,{nudge,risk}=heroNudge();
   $('heroHg').innerHTML=`<b>${greet(d)}.</b> ${done>=st.goal?'Today’s goal is done.':`Let’s do ${st.goal} today.`}`;
   $('heroRing').setAttribute('role','img');$('heroRing').setAttribute('aria-label',`${done} of ${st.goal} problems today. Floor ${st.floor}, goal ${st.goal}, bonus ${st.bonus}.`);
-  $('heroRing').innerHTML=`${ringSVG(done,st)}<div class="ringtxt" aria-hidden="true"><b>${done}</b><span>of ${st.goal} today</span>${xpToday?`<span class="xpt">+${xpToday} XP</span>`:''}</div>`;
+  $('heroRing').innerHTML=`${ringSVG(done,st)}<div class="ringtxt" aria-hidden="true"><b data-cu="ring">${done}</b><span>of ${st.goal} today</span>${xpToday?`<span class="xpt">+<span data-cu="xpt">${xpToday}</span> XP</span>`:''}</div>`;
   const wkMsg=wk>=wt?'Target hit: that earns a streak freeze.':`${wt-wk} to go this week`;
-  $('heroStats').innerHTML=`<div class="sk"><b class="big">${si.streak}</b><span>day streak${si.freezes?` · ${si.freezes} freeze${si.freezes>1?'s':''} banked`:''}</span></div>`+
-    `<div class="wk"><div class="wkl"><span>This week</span><b>${wk} / ${wt}</b></div><div class="bar"><i style="width:${Math.min(100,pct(wk,wt))}%"></i></div><div class="wkl"><span>${esc(wkMsg)}</span></div></div>`;
+  $('heroStats').innerHTML=`<div class="sk"><b class="big" data-cu="streak" data-cu1>${si.streak}</b><span>day streak${si.freezes?` · ${si.freezes} freeze${si.freezes>1?'s':''} banked`:''}</span></div>`+
+    `<div class="wk"><div class="wkl"><span>This week</span><b><span data-cu="wk">${wk}</span> / ${wt}</b></div><div class="bar" data-bk="wk"><i style="width:${Math.min(100,pct(wk,wt))}%"></i></div><div class="wkl"><span>${esc(wkMsg)}</span></div></div>`;
   $('heroPanel').classList.toggle('risk',risk);
-  if(!sayLock){const el=$('heroSay');el.classList.remove('q');el.textContent=nudge;}
+  if(!sayLock){const el=$('heroSay');el.classList.remove('q');plainSay(el,nudge);}
   const canTen=!done&&!session;
   $('heroActs').innerHTML=`${canTen?'<button class="btn cy sm" data-act="ten">Just 10 minutes</button>':''}<p class="plan">${st.plan?`Your plan: <b>${esc(st.plan)}</b> <button data-act="planedit">edit</button>`:'<button data-act="planedit">Set a time and place to practise</button>'}</p>`;
   const gold=goldSun(si),key=(gold?'g':'n')+state.settings.theme;
@@ -227,7 +321,7 @@ function teaserHTML(skip){
 const CHEST='<svg class="chest" viewBox="0 0 40 36" aria-hidden="true"><path class="cb" d="M5 16h30v16H5z"/><path class="lid" d="M5 16l3-8h24l3 8z"/><path class="cb" d="M18 18h4v6h-4z"/></svg>';
 function questsHTML(cls){
   const td=today(),q=L().quests[td]||{ids:questsFor(topics,state,td),done:[]},n=q.done.length,all=q.ids.length===3&&n===3;
-  return `<div class="card rcard qcard${all?' won':''} ${cls}"><div class="qh"><div><p class="lbl">Daily quests · ${n}/${q.ids.length}</p><h3>${all?'Chest opened':'Today’s quests'}</h3></div>${CHEST}</div><ul class="ql">${q.ids.map(id=>{const Q=QUESTS.find(x=>x.id===id),ok=q.done.includes(id);return `<li class="${ok?'ok':''}"><span class="qdot" aria-hidden="true"></span><span>${esc(Q.name)}<span class="sr">${ok?' (done)':''}</span></span><b>+15</b></li>`;}).join('')}</ul><p class="cd">${all?'+40 XP from today’s chest. Same time tomorrow?':'Finish all 3 to open today’s chest: +40 XP.'}</p></div>`;
+  return `<div class="card rcard qcard${all?' won':''} ${cls}"><div class="qh"><div><p class="lbl">Daily quests · ${n}/${q.ids.length}</p><h3>${all?'Chest opened':'Today’s quests'}</h3></div>${CHEST}</div><ul class="ql">${q.ids.map(id=>{const Q=QUESTS.find(x=>x.id===id),ok=q.done.includes(id);return `<li class="${ok?'ok':''}" data-q="${esc(id)}"><span class="qdot" aria-hidden="true"></span><span><span class="qn">${esc(Q.name)}</span><span class="sr">${ok?' (done)':''}</span></span><b>+15</b></li>`;}).join('')}</ul><p class="cd">${all?'+40 XP from today’s chest. Same time tomorrow?':'Finish all 3 to open today’s chest: +40 XP.'}</p></div>`;
 }
 function bossCard(slug,i){
   const e=ix[slug];if(!e)return '';const {t,p}=e;
@@ -237,7 +331,7 @@ function recapHTML(r){
   const L=r.last,P=r.prev,dl=L.total-P.total,hit=L.total>=r.target;
   const range=fmtDay(ymd(r.start))+' – '+fmtDay(ymd(shift(r.start,6)));
   return `<article class="qc k-recap first"><div class="qk"><span class="kl">Your week</span><span class="tl">${esc(range)}</span></div>`+
-    `<div class="rgrid"><div><b>${L.total}</b><span>solved + reviewed</span><em class="${dl>=0?'':'dn'}">${dl>=0?'+':''}${dl} vs week before</em></div><div><b>${L.days}</b><span>days practised</span></div><div><b>${L.mins}</b><span>focus minutes</span></div><div><b>${L.unlocked.length}</b><span>${L.unlocked.length===1?"pattern":"patterns"} unlocked</span></div></div>`+
+    `<div class="rgrid"><div><b data-cu="rc1" data-cu1>${L.total}</b><span>solved + reviewed</span><em class="${dl>=0?'':'dn'}">${dl>=0?'+':''}${dl} vs week before</em></div><div><b data-cu="rc2" data-cu1>${L.days}</b><span>days practised</span></div><div><b data-cu="rc3" data-cu1>${L.mins}</b><span>focus minutes</span></div><div><b>${L.unlocked.length}</b><span>${L.unlocked.length===1?"pattern":"patterns"} unlocked</span></div></div>`+
     `<p class="qd">${hit?`You hit your target of ${r.target}. That earned a streak freeze.`:`The target was ${r.target}. Some weeks are like that.`} This week’s target: <b>${r.next}</b>${r.next>L.total?', a step up from last week. You can do this.':', set to stay reachable.'}</p><div class="acts"><button class="btn" data-act="recapok" data-k="${r.key}">Let’s go</button></div></article>`;
 }
 function bannerHTML(){
@@ -252,12 +346,12 @@ function heatHTML(weeks){
 function renderRail(){
   const cur=currentTopic(topics,state),d=now();let h='';
   if(cur){const tc=topicCore(cur),cp=checkpointOf(cur),cpP=cp&&ix[cp]?ix[cp].p:null;
-    h+=`<div class="card rcard"><p class="lbl">Current topic · step ${cur.step}</p><h3>${esc(shortTitle(cur.title))}</h3><div class="bar"><i style="width:${pct(tc.done,tc.total)}%"></i></div><p><b>${tc.done} of ${tc.total}</b> core done${cpP?` · then the checkpoint, <b>${esc(cpP.title)}</b>`:''}.</p><div class="acts" style="margin-top:12px"><a class="btn sm" href="#path" data-act="goto" data-id="${esc(cur.id)}">Open in path</a></div></div>`;}
+    h+=`<div class="card rcard"><p class="lbl">Current topic · step ${cur.step}</p><h3>${esc(shortTitle(cur.title))}</h3><div class="bar" data-bk="cur"><i style="width:${pct(tc.done,tc.total)}%"></i></div><p><b>${tc.done} of ${tc.total}</b> core done${cpP?` · then the checkpoint, <b>${esc(cpP.title)}</b>`:''}.</p><div class="acts" style="margin-top:12px"><a class="btn sm" href="#path" data-act="goto" data-id="${esc(cur.id)}">Open in path</a></div></div>`;}
   h=questsHTML('only-d')+h;
   const hm=heatHTML(12);
   h+=`<div class="card rcard"><p class="lbl">Last 12 weeks · ${hm.days} practice day${hm.days===1?'':'s'}</p>${hm.html}</div>`;
   const cs=coreStats(),pc=paceOf(topics,state,d),un=Object.keys(state.unlocked).filter(k=>byId[k]).length;
-  h+=`<div class="card rcard"><p class="lbl">Overall</p><div class="bar"><i style="width:${pct(cs.done,cs.total)}%"></i></div><p><b>${cs.done} of ${cs.total}</b> core problems · <b>${un}</b> of ${topics.length} patterns unlocked.</p>${pc?`<p style="margin-top:6px">At your current pace, core is done by <b>${esc(pc.date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}</b>.</p>`:''}</div>`;
+  h+=`<div class="card rcard"><p class="lbl">Overall</p><div class="bar" data-bk="all"><i style="width:${pct(cs.done,cs.total)}%"></i></div><p><b>${cs.done} of ${cs.total}</b> core problems · <b>${un}</b> of ${topics.length} patterns unlocked.</p>${pc?`<p style="margin-top:6px">At your current pace, core is done by <b>${esc(pc.date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}</b>.</p>`:''}</div>`;
   $('rail').innerHTML=h;
 }
 function renderToday(){
@@ -291,7 +385,7 @@ const extraMatch=p=>(!coF||hasCo(p,coF))&&(!hotF||p.hot);
 function rowHTML(t,p){
   const s=p.slug,td=today(),d=!!state.done[s],r=state.reviews[s],cp=checkpointOf(t)===s,hs=tg.has('h:'+s),as=tg.has('a:'+s);
   let rv='';if(r)rv=r.mastered?'<span class="rvb m">mastered</span>':r.due<=td?'<span class="rvb due">review due</span>':`<span class="rvb">review in ${gap(td,r.due)}d</span>`;
-  return `<li class="row${d?' done':''}${p.level==='stretch'?' str':''}" data-row="${s}"><label class="chk"><input type="checkbox" data-act="check" data-slug="${s}"${d?' checked':''} aria-label="Done: ${esc(p.title)}"><span class="box" aria-hidden="true"></span></label>`+
+  return `<li class="row${d?' done':''}${p.level==='stretch'?' str':''}" data-row="${s}"><label class="chk"><input type="checkbox" data-act="check" data-slug="${s}"${d?' checked':''} aria-label="Done: ${esc(p.title)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>`+
     `<div class="rb"><a class="rt" href="${lc(s)}" target="_blank" rel="noopener">${esc(p.title)}</a><div class="rm">${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${p.level}">${p.level}</span>${cp?'<span class="cpb">checkpoint</span>':''}${rv}${state.feel[s]?`<span class="fl">${FEEL_TXT[state.feel[s]]}</span>`:''}${coChips(p,'r',false)}</div>`+
     `<div class="rtg">${p.hint?`<button class="tg" data-act="tg" data-k="h" data-slug="${s}" aria-pressed="${hs}">hint</button>`:''}${p.approach?`<button class="tg" data-act="tg" data-k="a" data-slug="${s}" aria-pressed="${as}">approach</button>`:''}${d?'':`<button class="tg" data-act="focus" data-slug="${s}" data-mode="${cp?'checkpoint':'new'}">focus</button>`}</div>`+
     (hs?`<p class="hint">${esc(p.hint)}</p>`:'')+(as?`<p class="appr">${esc(p.approach)}</p>`:'')+'</div></li>';
@@ -303,7 +397,7 @@ function listHTML(t,list){
 }
 function headHTML(t,matches){
   const tc=topicCore(t),unl=state.unlocked[t.id],meta=[t.weeks,TIER[t.tier]].filter(Boolean).map(esc).join(' · ');
-  return `<button class="th" data-act="topic" data-id="${esc(t.id)}" aria-expanded="${matches!=null||openId===t.id}"><span class="num" aria-hidden="true">${pad(t.step)}</span><span><span class="tt">${esc(shortTitle(t.title))}</span><span class="tm">${meta}${unl?' · <em>unlocked</em>':''}</span></span><span class="tpr">${matches!=null?`<span class="mt">${matches} match${matches===1?'':'es'}</span>`:''}<span>${tc.done}/${tc.total} core</span><span class="bar"><i style="width:${pct(tc.done,tc.total)}%"></i></span></span></button>`;
+  return `<button class="th" data-act="topic" data-id="${esc(t.id)}" aria-expanded="${matches!=null||openId===t.id}"><span class="num" aria-hidden="true">${pad(t.step)}</span><span><span class="tt">${esc(shortTitle(t.title))}</span><span class="tm">${meta}${unl?' · <em>unlocked</em>':''}</span></span><span class="tpr">${matches!=null?`<span class="mt">${matches} match${matches===1?'':'es'}</span>`:''}<span>${tc.done}/${tc.total} core</span><span class="bar" data-bk="t:${esc(t.id)}"><i style="width:${pct(tc.done,tc.total)}%"></i></span></span></button>`;
 }
 function bodyHTML(t){
   const td=today(),list=t.problems.filter(p=>baseMatch(p,td)&&extraMatch(p)),cf=state.conf[t.id]||{},open=learnOpen.has(t.id);
@@ -353,8 +447,9 @@ function layoutMap(){
   const cur=nodes.findIndex(n=>n.classList.contains('cur')),reached=cur<0?(nodes.every(n=>n.classList.contains('unl'))?pts.length-1:0):cur;
   const seg=(a,b)=>{let d=`M${pts[a][0].toFixed(1)} ${pts[a][1].toFixed(1)}`;for(let k=a+1;k<=b;k++){const p=pts[k-1],q=pts[k],dy=(q[1]-p[1])/2;d+=` C${p[0].toFixed(1)} ${(p[1]+dy).toFixed(1)} ${q[0].toFixed(1)} ${(q[1]-dy).toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`;}return d;};
   svg.innerHTML=`<path class="rbg" d="${seg(0,pts.length-1)}"/>${reached>0?`<path class="rdone" d="${seg(0,reached)}"/>`:''}${reached<pts.length-1?`<path class="rtodo" d="${seg(reached,pts.length-1)}"/>`:''}`;
+  if(!roadDrawn&&motion()&&view==='path'){roadDrawn=true;const rd=svg.querySelector('.rdone');if(rd){const L=rd.getTotalLength();anim(rd,[{strokeDasharray:`${L} ${L}`,strokeDashoffset:L},{strokeDasharray:`${L} ${L}`,strokeDashoffset:0}],{duration:520,easing:EASE.emph});}anim(svg.querySelector('.rtodo'),[{opacity:0},{opacity:1}],{duration:DUR.l,delay:240,fill:'backwards'});}
 }
-let mapRO=null,mapW=0;
+let mapRO=null,mapW=0,roadDrawn=false;
 function renderPath(){
   document.querySelectorAll('#v-path .seg button[data-act="filter"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===filter)));
   document.querySelectorAll('#v-path [data-act="pmode"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===pathMode)));
@@ -371,12 +466,12 @@ function renderPath(){
     if(!mapRO&&window.ResizeObserver){mapRO=new ResizeObserver(()=>{const w=$('plist').clientWidth;if(Math.abs(w-mapW)>4&&$('map')){mapW=w;requestAnimationFrame(layoutMap);}});mapRO.observe($('plist'));}
     mapW=$('plist').clientWidth;return;
   }
-  const html=groups.map((g,i)=>{const inner=g.topics.map(t=>topicHTML(t,cid)).join('');if(!inner)return '';const pc=phaseCounts(g);return `<section class="phase" data-ph="${i}"><div class="phh"><h3>${esc(g.name||'More topics')}</h3><span class="phc">${pc.d} / ${pc.n}</span></div><div class="bar thin"><i style="width:${pct(pc.d,pc.n)}%"></i></div>${inner}</section>`;}).join('');
+  const html=groups.map((g,i)=>{const inner=g.topics.map(t=>topicHTML(t,cid)).join('');if(!inner)return '';const pc=phaseCounts(g);return `<section class="phase" data-ph="${i}"><div class="phh"><h3>${esc(g.name||'More topics')}</h3><span class="phc">${pc.d} / ${pc.n}</span></div><div class="bar thin" data-bk="ph:${i}"><i style="width:${pct(pc.d,pc.n)}%"></i></div>${inner}</section>`;}).join('');
   $('plist').innerHTML=html||'<p class="empty">No problems match these filters.</p>';
 }
 const cardEl=id=>document.querySelector('[data-topic="'+CSS.escape(id)+'"]');
 function replaceTopic(id){if(pathMode==='map'&&!browsing()&&$('map')){const sy=scrollY;renderPath();scrollTo(0,sy);return;}const el=cardEl(id),t=byId[id];if(el&&t){const cur=currentTopic(topics,state);el.outerHTML=topicHTML(t,cur?cur.id:null);}}
-function setOpen(id){const prev=openId;openId=prev===id?null:id;if(prev)replaceTopic(prev);if(openId&&openId!==prev)replaceTopic(openId);}
+function setOpen(id){const prev=openId;openId=prev===id?null:id;if(prev)replaceTopic(prev);if(openId&&openId!==prev){replaceTopic(openId);const c=cardEl(openId);if(c)appear(c.querySelector('.tb'),-4);}}
 
 /* ---------- Review ---------- */
 function stagesHTML(r){return `<span class="stg" aria-label="Round ${r.stage+1} of 4">${[0,1,2,3].map(i=>`<i class="${i<r.stage||r.mastered?'on':''}"></i>`).join('')}</span>`;}
@@ -391,7 +486,7 @@ function renderReview(){
   h+='</div><div class="card"><h3 class="ch">Coming up</h3><p class="cd">The next 7 days.</p>';
   if(up.length){let last='';h+='<div>';for(const k of up){const r=state.reviews[k];if(r.due!==last){last=r.due;const g=gap(td,r.due);h+=`<p class="daygrp">${g===1?'Tomorrow':fmtDay(r.due,{weekday:'long',day:'numeric',month:'short'})}</p>`;}h+=`<div class="ri"><div><a href="${lc(k)}" target="_blank" rel="noopener">${esc(ix[k].p.title)}</a><small>${stagesHTML(r)}${esc(shortTitle(ix[k].t.title))}</small></div></div>`;}h+='</div>';}
   else h+='<p class="empty">Nothing in the next week.</p>';
-  h+=`<div class="statrow"><div><b>${rot}</b><span>in rotation${later?` (${later} later)`:''}</span></div><div><b>${mastered}</b><span>mastered</span></div></div></div>`;
+  h+=`<div class="statrow"><div><b data-cu="rvrot" data-cu1>${rot}</b><span>in rotation${later?` (${later} later)`:''}</span></div><div><b data-cu="rvm" data-cu1>${mastered}</b><span>mastered</span></div></div></div>`;
   $('rvbody').innerHTML=h;
 }
 
@@ -406,19 +501,27 @@ function achHTML(){
   const got=ACH.filter(a=>state.ach[a.id]).length;
   return `<div class="card wide"><h3 class="ch">Achievements · ${got} / ${ACH.length}</h3><p class="cd">Locked ones show what it takes. Pick one and go get it.</p><div class="achs">${ACH.map(a=>{const d=state.ach[a.id],hide=a.secret&&!d;return `<div class="ac${d?' on':''}">${icon(hide?'star':a.icon,!d)}<div><b>${hide?'???':esc(a.name)}</b><small>${d?'Unlocked '+esc(fmtDay(d)):hide?'A secret.':esc(a.desc)}</small></div></div>`;}).join('')}</div></div>`;
 }
+/* wardrobe: live 3D Quack (fx 'wardrobe' view) + 3D-rendered thumbnails when fx3d supports them; SVG otherwise */
+let thumbs=null;
+const fxW=()=>!!(fx&&fx.wardrobe&&typeof fx.wardrobe.preview==='function'&&typeof fx.attach==='function');
+const thumbOK=u=>typeof u==='string'&&/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(u);
+function wardArt(c,hide){
+  const u=fx&&thumbs&&!hide?thumbs[c.id]:null;
+  return u?`<img class="wimg" src="${u}" alt="" width="56" height="56" decoding="async">`:duckSVG(hide?[]:[c.id],'c'+c.id.replace(/-/g,''));
+}
 function wardrobeHTML(){
-  const mine=myCosmetics(),w=wearNow();
-  return `<div class="card"><h3 class="ch">Quack’s wardrobe</h3><p class="cd">Level up and earn achievements to dress up your duck. Tap to wear.</p><div class="wprev"><span class="qart">${duckSVG(w,'w')}</span><p class="cd">${w.length?'Wearing: '+w.map(id=>esc(COSMETICS.find(c=>c.id===id).name)).join(', ')+'.':'Nothing yet. Your first item unlocks at level 3.'}</p></div><div class="ward">${COSMETICS.map(c=>{const has=mine.includes(c.id),hide=c.secret&&!has;return `<button class="wi" data-act="wear" data-k="${c.id}" aria-pressed="${w.includes(c.id)}"${has?'':' disabled'}>${duckSVG(hide?[]:[c.id],'c'+c.id.replace(/-/g,''))}<b>${hide?'???':esc(c.name)}</b><span>${has?(w.includes(c.id)?'wearing':'tap to wear'):esc(hide?'A secret.':c.req)}</span></button>`;}).join('')}</div></div>`;
+  const mine=myCosmetics(),w=wearNow(),live=fxW();
+  return `<div class="card"><h3 class="ch">Quack’s wardrobe</h3><p class="cd">Level up and earn achievements to dress up your duck. Tap to wear.</p><div class="wprev"><div class="wstage${live?' live':''}" id="wardAnchor"${live?' title="Drag to spin Quack"':''}><span class="qart">${duckSVG(w,'w')}</span></div><p class="cd">${w.length?'Wearing: '+w.map(id=>esc(COSMETICS.find(c=>c.id===id).name)).join(', ')+'.':'Nothing yet. Your first item unlocks at level 3.'}${live?'<span class="wdrag">Drag Quack to spin him around.</span>':''}</p></div><div class="ward">${COSMETICS.map(c=>{const has=mine.includes(c.id),hide=c.secret&&!has;return `<button class="wi" data-act="wear" data-k="${c.id}" aria-pressed="${w.includes(c.id)}"${has?'':' disabled'}>${wardArt(c,hide)}<b>${hide?'???':esc(c.name)}</b><span>${has?(w.includes(c.id)?'wearing':'tap to wear'):esc(hide?'A secret.':c.req)}</span></button>`;}).join('')}</div></div>`;
 }
 function renderProgress(){
   if(!loaded)return;
   const d=now(),td=ymd(d),si=streakInfo(state,d),W=weekly(state,d),cs=coreStats(),led=L(),lv=levelOf(led.total);
   const vs=vsLastWeek(state,led,d),arrow=(a,b)=>{const x=a-b;return `<em class="${x>=0?'':'dn'}" title="vs the same point last week">${x>0?'▲ +'+x:x<0?'▼ '+x:'= same'}</em>`;};
   const sk=phaseSkills(topics,state);
-  let h=`<div class="card wide"><div class="csheet"><div class="cid"><div class="lvb" aria-hidden="true">${lv.level}</div><div><h4>${esc(lv.title)}</h4><p>Level ${lv.level} · ${led.total.toLocaleString()} XP total</p><div class="bar"><i style="width:${pct(lv.into,lv.need)}%"></i></div><p>${lv.need-lv.into} XP to level ${lv.level+1}</p></div></div>`+
-    `<div class="skills" aria-label="Skill by zone">${sk.map((x,i)=>`<div class="sk2" style="--c:${PHASE_COLORS[phaseIndex(x.name)]}"><span>${esc(x.name||'More')}</span><div class="bar"><i style="width:${pct(x.done,x.total)}%"></i></div><em>${pct(x.done,x.total)}%</em></div>`).join('')}</div></div>`+
-    `<div class="cstats" style="margin-top:14px"><div><b>${ACH.filter(a=>state.ach[a.id]).length}</b><span>achievements</span></div><div><b>${si.best}</b><span>best streak</span></div><div><b>${Object.keys(state.unlocked).filter(k=>byId[k]).length}</b><span>crystals</span></div></div></div>`;
-  h+=`<div class="card wide"><h3 class="ch">You vs last week</h3><p class="cd">The only competition here is past you, at the same point in the week.</p><div class="vs"><div><b>${vs.cur.xp}</b><span>XP</span>${arrow(vs.cur.xp,vs.prev.xp)}</div><div><b>${vs.cur.probs}</b><span>problems + reviews</span>${arrow(vs.cur.probs,vs.prev.probs)}</div><div><b>${vs.cur.mins}</b><span>focus minutes</span>${arrow(vs.cur.mins,vs.prev.mins)}</div></div></div>`;
+  let h=`<div class="card wide"><div class="csheet"><div class="cid"><div class="lvb" aria-hidden="true">${lv.level}</div><div><h4>${esc(lv.title)}</h4><p>Level ${lv.level} · <span data-cu="pxp" data-cu1>${led.total.toLocaleString()}</span> XP total</p><div class="bar" data-bk="clv"><i style="width:${pct(lv.into,lv.need)}%"></i></div><p>${lv.need-lv.into} XP to level ${lv.level+1}</p></div></div>`+
+    `<div class="skills" aria-label="Skill by zone">${sk.map((x,i)=>`<div class="sk2" style="--c:${PHASE_COLORS[phaseIndex(x.name)]}"><span>${esc(x.name||'More')}</span><div class="bar" data-bk="sk:${i}"><i style="width:${pct(x.done,x.total)}%"></i></div><em>${pct(x.done,x.total)}%</em></div>`).join('')}</div></div>`+
+    `<div class="cstats" style="margin-top:14px"><div><b data-cu="pach" data-cu1>${ACH.filter(a=>state.ach[a.id]).length}</b><span>achievements</span></div><div><b data-cu="pbest" data-cu1>${si.best}</b><span>best streak</span></div><div><b data-cu="pcrys" data-cu1>${Object.keys(state.unlocked).filter(k=>byId[k]).length}</b><span>crystals</span></div></div></div>`;
+  h+=`<div class="card wide"><h3 class="ch">You vs last week</h3><p class="cd">The only competition here is past you, at the same point in the week.</p><div class="vs"><div><b data-cu="vsxp" data-cu1>${vs.cur.xp}</b><span>XP</span>${arrow(vs.cur.xp,vs.prev.xp)}</div><div><b data-cu="vsp" data-cu1>${vs.cur.probs}</b><span>problems + reviews</span>${arrow(vs.cur.probs,vs.prev.probs)}</div><div><b data-cu="vsm" data-cu1>${vs.cur.mins}</b><span>focus minutes</span>${arrow(vs.cur.mins,vs.prev.mins)}</div></div></div>`;
   h+=crystalsHTML();
   const cl=topics.filter(t=>state.conf[t.id]);
   h+=`<div class="card"><h3 class="ch">Confidence, before → after</h3><p class="cd">How sure you felt starting a topic, and after its checkpoint.</p>${cl.length?`<ul class="cl">${cl.map(t=>{const c=state.conf[t.id];return `<li><span>${esc(shortTitle(t.title))}</span><span class="arrow">${c.before||'?'} → ${c.after?`<b>${c.after}</b>`:'…'}</span></li>`;}).join('')}</ul>`:'<p class="empty">You’ll rate your confidence when you start each topic. Watch these numbers climb.</p>'}</div>`;
@@ -433,7 +536,7 @@ function renderProgress(){
   let mins=0;for(const k of Object.keys(state.sessions))mins+=state.sessions[k].mins;
   let passes=0;for(const k of Object.keys(state.reviews))passes+=state.reviews[k].log.length;
   const pc=paceOf(topics,state,d);
-  h+=`<div class="card wide"><h3 class="ch">Totals</h3><div class="tot"><div><b>${Object.keys(state.done).filter(k=>ix[k]).length}</b><span>problems solved</span></div><div><b>${cs.done}/${cs.total}</b><span>core done</span></div><div><b>${passes}</b><span>reviews done</span></div><div><b>${mins>=120?Math.round(mins/60)+'h':mins+'m'}</b><span>focused</span></div><div><b>${si.best}</b><span>best streak</span></div><div><b>${pc?esc(pc.date.toLocaleDateString(undefined,{month:'short',year:'numeric'})):'—'}</b><span>core done by, at this pace</span></div></div></div>`;
+  h+=`<div class="card wide"><h3 class="ch">Totals</h3><div class="tot"><div><b data-cu="tsolved" data-cu1>${Object.keys(state.done).filter(k=>ix[k]).length}</b><span>problems solved</span></div><div><b>${cs.done}/${cs.total}</b><span>core done</span></div><div><b data-cu="tpass" data-cu1>${passes}</b><span>reviews done</span></div><div><b>${mins>=120?Math.round(mins/60)+'h':mins+'m'}</b><span>focused</span></div><div><b>${si.best}</b><span>best streak</span></div><div><b>${pc?esc(pc.date.toLocaleDateString(undefined,{month:'short',year:'numeric'})):'—'}</b><span>core done by, at this pace</span></div></div></div>`;
   $('pgbody').innerHTML=h;
   fxCrystals();
 }
@@ -456,8 +559,8 @@ function renderSettings(){
 /* ---------- chrome + routing ---------- */
 function renderChrome(){
   const d=now(),si=streakInfo(state,d),due=loaded?dueReviews(state,ymd(d)).filter(k=>ix[k]).length:0;
-  $('chipStreak').innerHTML=`${FLAME}<b>${si.streak}</b><span>day streak</span>`;$('chipStreak').title=si.streak+' day streak';
-  const lv=levelOf(L().total);$('lvChip').innerHTML=`<span class="lvn">${lv.level}</span><span class="lvt">${esc(lv.title)}</span><span class="lvbar"><i style="width:${pct(lv.into,lv.need)}%"></i></span>`;$('lvChip').setAttribute('aria-label',`Level ${lv.level}, ${lv.title}. ${lv.need-lv.into} XP to the next level.`);
+  $('chipStreak').innerHTML=`${FLAME}<b data-cu="chip">${si.streak}</b><span>day streak</span>`;$('chipStreak').title=si.streak+' day streak';
+  const lv=levelOf(L().total);$('lvChip').innerHTML=`<span class="lvn" data-cu="lv">${lv.level}</span><span class="lvt">${esc(lv.title)}</span><span class="lvbar" data-bk="lv"><i style="width:${pct(lv.into,lv.need)}%"></i></span>`;$('lvChip').setAttribute('aria-label',`Level ${lv.level}, ${lv.title}. ${lv.need-lv.into} XP to the next level.`);
   document.querySelectorAll('[data-badge]').forEach(b=>{b.hidden=!due;b.textContent=due?String(due):'';});
   document.querySelectorAll('[data-v]').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   if(document.documentElement.dataset.theme!==state.settings.theme){document.documentElement.dataset.theme=state.settings.theme;heroBandKey='';const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content='#0e0a14';}
@@ -469,13 +572,15 @@ function renderView(){
 }
 function focusKey(){const a=document.activeElement;if(!a||!a.dataset||!a.dataset.act)return null;const k=a.dataset.slug!=null?'slug':a.dataset.id!=null?'id':a.dataset.f!=null?'f':a.dataset.k!=null?'k':'';return {act:a.dataset.act,k,v:k?a.dataset[k]:''};}
 function refocus(f){if(!f)return;try{const els=document.querySelectorAll('[data-act="'+f.act+'"]'+(f.k?'[data-'+f.k+'="'+CSS.escape(f.v)+'"]':''));for(const el of els)if(el.offsetParent!==null){if(el!==document.activeElement)el.focus({preventScroll:true});break;}}catch(e){}}
-function renderAll(){const f=focusKey();renderChrome();renderView();refocus(f);}
+function renderAll(){const f=focusKey();renderChrome();renderView();afterRender();refocus(f);}
+const viewOf=()=>{let h=location.hash.slice(1);if(ALIAS[h])h=ALIAS[h];return VIEWS.includes(h)?h:'today';};
 function route(){
-  let h=location.hash.slice(1);if(ALIAS[h])h=ALIAS[h];
-  view=VIEWS.includes(h)?h:'today';
+  const prev=view;
+  view=viewOf();
   for(const x of VIEWS)$('v-'+x).hidden=x!==view;
   document.title=(view==='today'?'':view[0].toUpperCase()+view.slice(1)+' · ')+'DSA Step by Step';
-  renderChrome();renderView();fxAttach();
+  renderChrome();renderView();afterRender();fxAttach();
+  if(prev!==view)navBounce();
 }
 
 /* ---------- changes ---------- */
@@ -539,7 +644,7 @@ function timerSVG(){
   const marks=at.map(a=>{const an=(a/max)*2*Math.PI-Math.PI/2;return `<circle class="mk" cx="${(100+R*Math.cos(an)).toFixed(1)}" cy="${(100+R*Math.sin(an)).toFixed(1)}" r="3.2"/>`;}).join('');
   return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd86b"/><stop offset=".5" stop-color="#ffa45c"/><stop offset="1" stop-color="#ff5fc8"/></linearGradient></defs><circle cx="100" cy="100" r="${R}" class="rt"/><circle id="tarc" cx="100" cy="100" r="${R}" class="rv" stroke="url(#rg2)" stroke-dasharray="0 ${C.toFixed(1)}" transform="rotate(-90 100 100)"/>${marks}</svg>`;
 }
-let ladderSig='';
+let ladderSig='',rungPrev=[],revealK=null;
 function renderFocus(){
   homeDuck();
   if(!session||!ix[session.slug]){$('focus').hidden=true;return;}
@@ -550,7 +655,7 @@ function renderFocus(){
     `<ol class="ladder" id="ladder" aria-label="Stuck ladder"></ol>`+
     `<div class="fnotes"><label for="fNotes">Notes (saved for this problem)</label><textarea id="fNotes" class="field" rows="3" placeholder="Key idea, edge cases, what tripped you up…">${esc(state.notes[p.slug]||'')}</textarea></div>`+
     `<div class="fend"><div class="acts"><button class="btn pri" data-act="ffinish">${session.mode==='review'?'I’ve redone it':'I solved it'}</button></div></div></div>`;
-  ladderSig='';$('fDuckSlot').appendChild($('quack'));tickFocus();
+  ladderSig='';rungPrev=[];$('fDuckSlot').appendChild($('quack'));tickFocus();
 }
 function tickFocus(){
   if(!session)return;
@@ -562,15 +667,19 @@ function tickFocus(){
   const clk=$('fClock');if(clk)clk.textContent=mmss(e);
   const arc=$('tarc');if(arc)arc.setAttribute('stroke-dasharray',(Math.min(e/max,1)*C).toFixed(1)+' '+C.toFixed(1));
   const sub=$('fSub');if(sub)sub.textContent=e>F?`${mmss(e-F)} over the ${F/60}:00 box`:`of ${F/60}:00 time box`;
-  const m=$('fMsg'),msg=focusMsg();if(m&&!sayLock&&m.textContent!==msg){m.classList.remove('q');m.textContent=msg;}
+  const m=$('fMsg'),msg=focusMsg();if(m&&!sayLock&&(m.textContent!==msg||m.firstElementChild)){m.classList.remove('q');plainSay(m,msg);}
   if(clk)clk.classList.toggle('glitch',F-e>0&&F-e<=10);
   const sig=RUNGS.map((R,i)=>(rungOpen(i)?'o':'l')+(session.shown[R.k]?'s':'')).join('')+(session.stuck?session.stuck.k:'');
   if(sig!==ladderSig){
     const before=ladderSig;ladderSig=sig;const f=focusKey();$('ladder').innerHTML=ladderHTML();refocus(f);
+    const nowOpen=RUNGS.map((R,i)=>rungOpen(i));
+    if(before&&motion())nowOpen.forEach((o,i)=>{if(o&&!rungPrev[i]){const el=document.querySelector('.rung[data-rung="'+RUNGS[i].k+'"]');if(el)el.classList.add('just');}});
+    rungPrev=nowOpen;
+    if(revealK){const bd=document.querySelector('.rung[data-rung="'+revealK+'"] .rbd');revealK=null;reveal(bd);}
     if(before){RUNGS.forEach((R,i)=>{if(rungOpen(i)&&!session.said[R.k]&&i>0){session.said[R.k]=true;$('live').textContent=R.n+' unlocked.';if(i===1){sayQ('rung');mood('think',3000);}else if(i===3)sayQ('solutions');}});}
     else RUNGS.forEach((R,i)=>{if(rungOpen(i))session.said[R.k]=true;});
   }
-  const sk=document.querySelector('[data-stk]');if(sk&&session.stuck)sk.textContent=mmss((session.stuck.at-Date.now())/1000);
+  const sk=document.querySelector('[data-stk]');if(sk&&session.stuck){const v=mmss((session.stuck.at-Date.now())/1000);if(sk.textContent!==v){sk.textContent=v;anim(sk,[{transform:'translateY(-40%)',opacity:.25},{transform:'none',opacity:1}],{duration:180,easing:EASE.out});}}
 }
 function startTick(){if(tickT)return;tickT=setInterval(()=>{if(!session){clearInterval(tickT);tickT=null;return;}tickFocus();},1000);}
 function setInert(on){for(const id of ['main','top','bnav'])void 0;document.querySelector('main').inert=on;document.querySelector('.top').inert=on;document.querySelector('.bnav').inert=on;document.querySelector('.foot').inert=on;}
@@ -586,13 +695,20 @@ function closeFocus(){
 }
 
 /* ---------- sheet ---------- */
+let sheetT=null;
+const sheetClosing=()=>$('sheet').classList.contains('closing');
+function finishSheet(){clearTimeout(sheetT);sheetT=null;const w=$('sheet');w.classList.remove('closing');w.inert=false;w.hidden=true;$('sheetIn').innerHTML='';}
 function openSheet(html,kind){
-  if($('sheet').hidden)lastFocusEl=document.activeElement;
-  sheetKind=kind||'';$('sheetIn').innerHTML=html;$('sheet').hidden=false;setInert(true);
+  const w=$('sheet'),was=sheetClosing();
+  if(w.hidden||was)lastFocusEl=document.activeElement;
+  if(was){clearTimeout(sheetT);sheetT=null;w.classList.remove('closing');w.inert=false;const si=$('sheetIn');si.style.animation='none';void si.offsetWidth;si.style.animation='';}
+  sheetKind=kind||'';$('sheetIn').innerHTML=html;w.hidden=false;setInert(true);
   const f=$('sheetIn').querySelector('h3,button');if(f){if(f.tagName==='H3')f.setAttribute('tabindex','-1');f.focus({preventScroll:true});}
 }
 function closeSheet(){
-  $('sheet').hidden=true;$('sheetIn').innerHTML='';sheetKind='';
+  const w=$('sheet');sheetKind='';
+  if(!w.hidden&&!sheetClosing()&&motion()){w.classList.add('closing');w.inert=true;clearTimeout(sheetT);sheetT=setTimeout(finishSheet,DUR.m);}
+  else if(!sheetClosing())finishSheet();
   if($('focus').hidden)setInert(false);
   if(lastFocusEl&&document.contains(lastFocusEl))try{lastFocusEl.focus({preventScroll:true});}catch(e){}
 }
@@ -656,6 +772,7 @@ document.addEventListener('click',e=>{
   if(!b||b.dataset.act==='check')return;
   const a=b.dataset.act,s=b.dataset.slug,id=b.dataset.id,td=today();
   if(s!=null&&!ix[s])return;
+  if(motion()&&b.matches('.fbtn,.chip')){b.classList.remove('chosen');void b.offsetWidth;b.classList.add('chosen');}
   switch(a){
     case 'focus':startFocus(s,b.dataset.mode||'new');break;
     case 'ten':{const q=buildQueue(topics,state,now()).find(x=>x.slug&&x.kind!=='rest');if(q)startFocus(q.slug,q.kind==='review'?'review':q.kind==='checkpoint'?'checkpoint':'new',true);break;}
@@ -664,15 +781,15 @@ document.addEventListener('click',e=>{
     case 'fstop':{const before=snapXP(),m=endSession();closeFocus();rewards(before,null);toast(m>0?`Stopped. Your ${m} minute${m===1?'':'s'} still count.`:'Stopped.');break;}
     case 'ffinish':{if(!session)break;const sl=session.slug,mode=session.mode,sh=session.shown,un=session.un;pendingSnap=snapXP();endSession();closeFocus();
       if(mode==='review'&&state.reviews[sl])reviewSheet(sl);else reflectSheet(sl,(sh.solutions||sh.approach||un.approach)?'help':(sh.template||sh.hint)?'effort':'');break;}
-    case 'rshow':if(session){session.shown[b.dataset.k]=true;saveSession();tickFocus();refocus({act:'rhide',k:'k',v:b.dataset.k});}break;
+    case 'rshow':if(session){revealK=b.dataset.k;session.shown[b.dataset.k]=true;saveSession();tickFocus();refocus({act:'rhide',k:'k',v:b.dataset.k});}break;
     case 'rhide':if(session){delete session.shown[b.dataset.k];saveSession();tickFocus();refocus({act:'rshow',k:'k',v:b.dataset.k});}break;
     case 'stuck':if(session){session.stuck={k:b.dataset.k,at:Date.now()+180000};saveSession();tickFocus();refocus({act:'unlock',k:'k',v:b.dataset.k});}break;
-    case 'unlock':if(session){session.un[b.dataset.k]=true;session.shown[b.dataset.k]=true;session.stuck=null;saveSession();tickFocus();}break;
+    case 'unlock':if(session){revealK=b.dataset.k;session.un[b.dataset.k]=true;session.shown[b.dataset.k]=true;session.stuck=null;saveSession();tickFocus();}break;
     case 'mark':reflectSheet(s,'');break;
     case 'reviewed':reviewSheet(s);break;
     case 'feel':{
       const v=b.dataset.v;if(!FEELS.includes(v))break;
-      const t=ix[s].t,cp=checkpointOf(t)===s;let unl=false;const snap=JSON.stringify(state),before=pendingSnap||snapXP();pendingSnap=null;const h=new Date().getHours(),ev=[];
+      const t=ix[s].t,cp=checkpointOf(t)===s;let unl=false;const snap=JSON.stringify(state),before=pendingSnap||snapXP();pendingSnap=null;const h=new Date().getHours(),ev=[];queueIn=true;justTick=s;
       commit(()=>{afterSolve(state,s,v,td,cp);if(cp&&v!=='help'&&!state.unlocked[t.id]){state.unlocked[t.id]=td;unl=true;}
         if((h>=23||h<4)&&!state.ach.owl){state.ach.owl=td;ev.push('owl');}if(h>=5&&h<8&&!state.ach.bird){state.ach.bird=td;ev.push('bird');}},null);
       closeSheet();
@@ -682,7 +799,7 @@ document.addEventListener('click',e=>{
       rewards(before,s);
       break;}
     case 'rvok':{
-      const ok=b.dataset.v==='1',t=ix[s].t;let unl=false,r=null;const snap=JSON.stringify(state),before=pendingSnap||snapXP();pendingSnap=null;
+      const ok=b.dataset.v==='1',t=ix[s].t;let unl=false,r=null;const snap=JSON.stringify(state),before=pendingSnap||snapXP();pendingSnap=null;queueIn=true;
       commit(()=>{r=afterReview(state,s,ok,td);if(ok&&checkpointOf(t)===s&&!state.unlocked[t.id]){state.unlocked[t.id]=td;unl=true;}},null);
       closeSheet();
       if(unl)celebrate(t.id);else{toast(ok?(r&&r.mastered?'Mastered. That pattern is yours.':'Locked in. See you in '+IV[r.stage]+' days.'):'No problem. Tomorrow’s redo will feel easier.',true);undoSnap=snap;mood(ok?'happy':'think',1200);setTimeout(()=>sayQ(ok?'easy':'help'),300);}
@@ -698,8 +815,8 @@ document.addEventListener('click',e=>{
     case 'recapok':commit(()=>{state.seen.recapWeek=b.dataset.k;},null);break;
     case 'rest':commit(()=>{state.seen.rest=td;},'Good work today. Rest is part of training.');sayQ('rest');mood('wave',1600);break;
     case 'planedit':location.hash='settings';setTimeout(()=>{const p=$('planin');if(p)p.focus();},50);break;
-    case 'tg':{const k=b.dataset.k+':'+s;if(tg.has(k))tg.delete(k);else tg.add(k);const li=document.querySelector('[data-row="'+s+'"]');if(li){li.outerHTML=rowHTML(ix[s].t,ix[s].p);refocus({act:'tg',k:'slug',v:s});}break;}
-    case 'learn':{if(learnOpen.has(id))learnOpen.delete(id);else learnOpen.add(id);replaceTopic(id);refocus({act:'learn',k:'id',v:id});break;}
+    case 'tg':{const k=b.dataset.k+':'+s,op=!tg.has(k);if(op)tg.add(k);else tg.delete(k);const li=document.querySelector('[data-row="'+s+'"]');if(li){li.outerHTML=rowHTML(ix[s].t,ix[s].p);refocus({act:'tg',k:'slug',v:s});if(op){const n=document.querySelector('[data-row="'+s+'"] .'+(b.dataset.k==='h'?'hint':'appr'));appear(n,-4);}}break;}
+    case 'learn':{const op=!learnOpen.has(id);if(op)learnOpen.add(id);else learnOpen.delete(id);replaceTopic(id);refocus({act:'learn',k:'id',v:id});if(op){const c=cardEl(id)||document.getElementById('panel-'+id);if(c)appear(c.querySelector('.lb'),-4);}break;}
     case 'filter':filter=b.dataset.f;renderPath();refocus({act:'filter',k:'f',v:filter});break;
     case 'hotf':hotF=!hotF;renderPath();refocus({act:'hotf',k:'',v:''});break;
     case 'cos':{const k=b.dataset.k;if(!/^c:[qr]:[a-z0-9-]+$/.test(k))break;if(tg.has(k))tg.delete(k);else tg.add(k);if(view==='path'){const li=b.closest('[data-row]');if(li){li.outerHTML=rowHTML(ix[s].t,ix[s].p);}}else renderToday();refocus({act:'cos',k:'k',v:k});break;}
@@ -711,7 +828,7 @@ document.addEventListener('click',e=>{
     case 'lvclose':$('lvup').hidden=true;break;
     case 'sound':ls.set('dsa-step-sound',soundOn()?'':'1');renderSettings();if(soundOn())blip('solve');break;
     case 'pmode':pathMode=b.dataset.m==='list'?'list':'map';ls.set('dsa-step-pathmode',pathMode);renderPath();refocus({act:'pmode',k:'',v:''});break;
-    case 'node':{if(!byId[id])break;openId=openId===id?null:id;renderPath();refocus({act:'node',k:'id',v:id});if(openId){const el=document.getElementById('panel-'+id);if(el)el.scrollIntoView({block:'nearest',behavior:reduced()?'auto':'smooth'});}break;}
+    case 'node':{if(!byId[id])break;openId=openId===id?null:id;renderPath();refocus({act:'node',k:'id',v:id});if(openId){const el=document.getElementById('panel-'+id);if(el){appear(el,-6);el.scrollIntoView({block:'nearest',behavior:reduced()?'auto':'smooth'});}}break;}
     case 'rh':{const k=b.dataset.k,cur=state.settings[k];commit(()=>{state.settings=setRhythm(state.settings,k,cur+(+b.dataset.d));},null);break;}
     case 'fmins':{const m=+b.dataset.m;if(FOCUS_OPTS.includes(m))commit(()=>{state.settings.focusMins=m;},null);break;}
     case 'onbopen':openOnb();break;
@@ -726,7 +843,7 @@ document.addEventListener('click',e=>{
     case 'cancelimp':pendingImport=null;$('impres').innerHTML='';break;
     case 'doimp':{if(!pendingImport)break;const next=pendingImport;pendingImport=null;commit(()=>{state=next;},'Progress imported.',true);$('impres').innerHTML='<p class="cd">Imported.</p>';$('imptext').value='';$('impfile').value='';break;}
     case 'duck':if(!fx)duckTap();break; /* with 3D on, fx3d fires duck.onTap for this click */
-    case 'wear':{const k=b.dataset.k,mine=myCosmetics();if(!mine.includes(k))break;commit(()=>{state.settings.wear=toggleWear(state.settings.wear,mine,k);},null);renderDuck();mood('happy',1000);break;}
+    case 'wear':{const k=b.dataset.k,mine=myCosmetics();if(!mine.includes(k))break;commit(()=>{state.settings.wear=toggleWear(state.settings.wear,mine,k);},null);renderDuck();mood('happy',1000);previewWard();const nb=document.querySelector('.wi[data-k="'+k+'"]');if(nb)popEl(nb.querySelector('svg,.wimg'));break;}
     case 'theme':{const k=b.dataset.k;if(THEMES.includes(k))commit(()=>{state.settings.theme=k;},null);fxWorld();break;}
     case 'fxtoggle':{const on=!state.settings.fx;commit(()=>{state.settings.fx=on;},on?'3D effects on.':'3D effects off. Battery says thanks.');if(on){noWebGL=false;loadFx();}else dropFx();renderSettings();break;}
     case 'remsave':{const v=$('remin').value;if(v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)){$('remerr').textContent='Pick a time like 21:30.';break;}$('remerr').textContent='';commit(()=>{state.settings.remind=v;},v?'Reminder time saved.':'Reminder cleared.');break;}
@@ -758,12 +875,22 @@ document.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if(!$('term').hidden){closeTerm();e.preventDefault();}
-  else if(!$('sheet').hidden){closeSheet();e.preventDefault();}
+  else if(!$('sheet').hidden&&!sheetClosing()){closeSheet();e.preventDefault();}
   else if(!$('focus').hidden){closeFocus();e.preventDefault();}
 });
 $('planform').addEventListener('submit',e=>{e.preventDefault();const v=$('planin').value.trim().slice(0,80);commit(()=>{state.settings.plan=v;},v?'Plan saved. See you then.':'Plan cleared.');});
 function scrollToTopic(){if(!scrollTarget)return;const id=CSS.escape(scrollTarget);const el=document.getElementById('panel-'+scrollTarget)||document.querySelector('.th[data-id="'+id+'"]');scrollTarget=null;if(el)el.scrollIntoView({block:'start'});}
-addEventListener('hashchange',()=>{route();if(scrollTarget&&view==='path'){scrollToTopic();return;}window.scrollTo(0,0);});
+addEventListener('hashchange',()=>{
+  const go=()=>{route();if(scrollTarget&&view==='path'){scrollToTopic();return;}window.scrollTo(0,0);};
+  const next=viewOf(),changing=next!==view,quiet=!$('focus').hidden||!$('onb').hidden||document.hidden;
+  if(changing&&!quiet&&motion()&&document.startViewTransition){
+    const de=document.documentElement;de.classList.add('vt');
+    try{const t=document.startViewTransition(go);t.finished.finally(()=>de.classList.remove('vt'));}catch(e){de.classList.remove('vt');go();}
+    return;
+  }
+  go();
+  if(changing&&!quiet)appear($('v-'+view),8,DUR.m);
+});
 setInterval(()=>{if(today()!==renderDay)renderAll();},30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(today()!==renderDay)renderAll();if(session)tickFocus();if(sync.token&&!sync.busy&&Date.now()-sync.lastPull>60000)fullSync();});
 
@@ -838,7 +965,9 @@ async function loadFx(){
     fx=f;document.documentElement.classList.add('fx3d');
     /* fx blits each view into a canvas inside its anchor; it listens for duck taps itself */
     try{fx.duck.wear(wearNow());fx.duck.mood('idle');fx.duck.onTap(()=>duckTap());}catch(e){}
+    wardKey=null;thumbsAsked=false;
     fxAttach();fxWorld();if(view==='progress')renderProgress();
+    loadThumbs();
   }catch(e){fx=null;}finally{fxLoading=false;}
 }
 function dropFx(){const had=!!fx;if(fx){try{fx.dispose();}catch(e){}}fx=null;document.documentElement.classList.remove('fx3d');if(had&&view==='progress')renderProgress();}
@@ -850,6 +979,28 @@ function fxAttach(){
     if((view==='today'||inFocus)&&!modal)fx.attach('duck',$('quack'));else fx.detach('duck');
     const ca=$('crysAnchor');if(view==='progress'&&!inFocus&&!modal&&ca)fx.attach('crystals',ca);else fx.detach('crystals');
   }catch(e){}
+  if(fxW()){try{const wa=$('wardAnchor');if(view==='progress'&&!inFocus&&!modal&&wa){fx.attach('wardrobe',wa);previewWard();}else fx.detach('wardrobe');}catch(e){}}
+}
+let wardKey=null;
+function previewWard(force){if(!fxW())return;const w=wearNow(),k=w.join(',');if(force||k!==wardKey){wardKey=k;try{fx.wardrobe.preview(w);}catch(e){}}}
+/* 3D thumbnails for the wardrobe grid: rendered once by fx3d, then swapped in with a fade */
+let thumbsAsked=false;
+function loadThumbs(){
+  if(thumbsAsked||!fx||typeof fx.thumbnails!=='function')return;thumbsAsked=true;
+  Promise.resolve().then(()=>fx.thumbnails(COSMETIC_IDS.slice(),112)).then(m=>{
+    const ok={};if(m&&typeof m==='object')for(const k of COSMETIC_IDS)if(thumbOK(m[k]))ok[k]=m[k];
+    if(!Object.keys(ok).length){thumbsAsked=false;return;}
+    thumbs=ok;if(view==='progress')swapThumbs();
+  }).catch(()=>{thumbsAsked=false;});
+}
+function swapThumbs(){
+  if(!fx||!thumbs)return;const mine=myCosmetics();
+  document.querySelectorAll('#pgbody .wi[data-k]').forEach(b=>{
+    const c=COSMETICS.find(x=>x.id===b.dataset.k),u=thumbs[b.dataset.k];if(!c||!u||(c.secret&&!mine.includes(c.id)))return;
+    const old=b.querySelector('svg');if(!old)return;
+    const im=new Image(56,56);im.className='wimg';im.alt='';im.decoding='async';im.src=u;old.replaceWith(im);
+    anim(im,[{opacity:0,transform:'scale(.88)'},{opacity:1,transform:'none'}],{duration:DUR.l,easing:EASE.out});
+  });
 }
 function fxWorld(){
   if(!fx||!loaded)return;
@@ -868,9 +1019,10 @@ let dragX=null;
 document.addEventListener('pointermove',e=>{
   if(!fx)return;
   const wa=$('worldAnchor');if(view==='today'&&wa){const r=wa.getBoundingClientRect();if(e.clientY>=r.top-120&&e.clientY<=r.bottom){try{fx.world.tilt(Math.max(-1,Math.min(1,(e.clientX-r.left)/r.width*2-1)),Math.max(-1,Math.min(1,(e.clientY-r.top)/Math.max(1,r.height)*2-1)));}catch(er){}}}
-  if(dragX!=null){try{fx.crystals.spin((e.clientX-dragX)/120);}catch(er){}dragX=e.clientX;}
+  if(dragX!=null){const dx=(e.clientX-dragX)/120;try{if(dragOn==='ward'){if(fxW())fx.wardrobe.spin(dx);}else fx.crystals.spin(dx);}catch(er){}dragX=e.clientX;}
 },{passive:true});
-document.addEventListener('pointerdown',e=>{if(fx&&e.target.closest&&e.target.closest('#crys'))dragX=e.clientX;},{passive:true});
+let dragOn='';
+document.addEventListener('pointerdown',e=>{if(!fx||!e.target.closest)return;if(e.target.closest('#crys')){dragX=e.clientX;dragOn='crys';}else if(e.target.closest('#wardAnchor')&&fxW()){dragX=e.clientX;dragOn='ward';}},{passive:true});
 addEventListener('pointerup',()=>{dragX=null;},{passive:true});
 addEventListener('pointercancel',()=>{dragX=null;},{passive:true});
 

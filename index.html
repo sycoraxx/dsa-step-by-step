@@ -24,7 +24,7 @@
   COLOUR  blackish purple ground; hot pink actions, cyan info, sunset orange/yellow warmth
   TYPE    JetBrains Mono for reading; Orbitron only for the logo, big numbers, phase heads
 */
-:root{color-scheme:dark;--bg:#0e0a14;--bg2:#120d1a;--s1:#161021;--s2:#1d1529;--s3:#251b34;--line:#2c2140;--line2:#3f2f5b;--ink:#ece6f6;--dim:#a194bb;--faint:#7c7096;--pink:#ff5fc8;--pink2:#ff8ad8;--cyan:#5fe3ff;--orange:#ffa45c;--yellow:#ffd86b;--mint:#5ef2c2;--red:#ff5c8a;--sun:linear-gradient(90deg,#ff5fc8,#ff7f9e 55%,#ffa45c);--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--disp:"Disp Num","Orbitron","JetBrains Mono",ui-monospace,sans-serif;--r:18px;--nav:66px}
+:root{color-scheme:dark;--bg:#0e0a14;--bg2:#120d1a;--s1:#161021;--s2:#1d1529;--s3:#251b34;--line:#2c2140;--line2:#3f2f5b;--ink:#ece6f6;--dim:#a194bb;--faint:#7c7096;--pink:#ff5fc8;--pink2:#ff8ad8;--cyan:#5fe3ff;--orange:#ffa45c;--yellow:#ffd86b;--mint:#5ef2c2;--red:#ff5c8a;--sun:linear-gradient(90deg,#ff5fc8,#ff7f9e 55%,#ffa45c);--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--disp:"Disp Num","Orbitron","JetBrains Mono",ui-monospace,sans-serif;--r:18px;--nav:66px;--e-out:cubic-bezier(.22,1,.36,1);--e-emph:cubic-bezier(.2,0,0,1);--e-spring:cubic-bezier(.34,1.56,.64,1);--e-in:cubic-bezier(.4,0,1,1);--d1:120ms;--d2:200ms;--d3:320ms}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg);scroll-padding-top:76px;-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.65 var(--mono);overflow-x:clip;background:radial-gradient(1200px 600px at 85% -10%,rgba(255,95,200,.08),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(95,227,255,.05),transparent 60%),var(--bg);background-attachment:fixed}
@@ -39,9 +39,9 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 [tabindex="-1"]:focus{outline:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.025);color:var(--ink);font-weight:500;line-height:1.2;text-decoration:none;transition:border-color .15s,box-shadow .15s,transform .1s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.025);color:var(--ink);font-weight:500;line-height:1.2;text-decoration:none;transition:border-color var(--d2),box-shadow var(--d2),transform var(--d1) var(--e-out),background-color var(--d2)}
 .btn:hover{border-color:#5a4580;box-shadow:0 0 0 3px rgba(255,95,200,.08)}
-.btn:active{transform:translateY(1px)}
+.btn:active{transform:scale(.97)}
 .btn.pri{background:var(--sun);border-color:transparent;color:#1b0a1f;font-weight:700;box-shadow:0 10px 28px -12px rgba(255,95,200,.75),inset 0 1px 0 rgba(255,255,255,.35)}
 .btn.pri:hover{box-shadow:0 12px 34px -10px rgba(255,95,200,.9),inset 0 1px 0 rgba(255,255,255,.35)}
 .btn.cy{border-color:rgba(95,227,255,.45);color:var(--cyan)}
@@ -74,8 +74,6 @@ pre{margin:8px 0 0;padding:14px;overflow-x:auto;background:#0a0710;border:1px so
 @keyframes blink{50%{opacity:.2}}
 :root[data-theme=midnight]{--pink:#b38bff;--pink2:#cbb0ff;--orange:#5fe3ff;--sun:linear-gradient(90deg,#8f7cff,#6fa8ff 55%,#5fe3ff)}
 :root[data-theme=midnight] body{background:radial-gradient(1200px 600px at 85% -10%,rgba(143,124,255,.1),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(95,227,255,.06),transparent 60%),var(--bg)}
-.btn.pri:hover{animation:flick .45s steps(2) 1}
-@keyframes flick{0%,100%{filter:none}30%{filter:brightness(1.25) saturate(1.2)}55%{filter:brightness(.92)}75%{filter:brightness(1.15)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -183,7 +181,7 @@ pre{margin:8px 0 0;padding:14px;overflow-x:auto;background:#0a0710;border:1px so
     <div class="hband" id="worldAnchor"><div id="hzWrap"></div></div>
   </div>
   <div class="tgrid">
-    <div class="queue" id="queue" aria-live="polite"><div class="card"><p>Loading your sheet…</p></div></div>
+    <div class="queue" id="queue" aria-live="polite"><div class="card skel" aria-busy="true"><span class="sr">Loading your sheet…</span><i></i><i></i><i></i></div><div class="card skel" aria-hidden="true"><i></i><i></i><i></i></div></div>
     <aside class="rail" id="rail" aria-label="Your progress at a glance"></aside>
   </div>
 </section>
@@ -297,9 +295,11 @@ a.tl:hover{color:var(--ink);text-decoration:underline}
 .row{display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:6px;padding:6px 0;border-top:1px solid rgba(255,255,255,.05)}
 .chk{position:relative;width:46px;height:46px;display:grid;place-items:center;cursor:pointer}
 .chk input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.box{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line2);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.box{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line2);display:grid;place-items:center;transition:background var(--d1),border-color var(--d1)}
+.chk .box{pointer-events:none}
+.box svg{width:15px;height:15px;fill:none;stroke:#1b0a1f;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;opacity:0}
 .chk input:checked+.box{background:var(--sun);border-color:transparent;box-shadow:0 0 10px rgba(255,95,200,.5)}
-.chk input:checked+.box::after{content:"";width:10px;height:6px;border-left:2.5px solid #1b0a1f;border-bottom:2.5px solid #1b0a1f;transform:rotate(-45deg) translate(1px,-1px)}
+.chk input:checked+.box svg{stroke-dashoffset:0;opacity:1}
 .chk input:focus-visible+.box{outline:2px solid var(--cyan);outline-offset:2px}
 .rb{padding:10px 0 4px}
 .rt{color:var(--ink);text-decoration:none;font-weight:500;overflow-wrap:anywhere}
@@ -343,7 +343,7 @@ button.co{cursor:pointer;color:var(--faint)}button.co:hover{color:var(--ink)}
 <section id="v-path" class="view" aria-labelledby="h-path" hidden>
   <div class="phead"><div><p class="pr">~/dsa $ ls path/</p><h2 class="vt" id="h-path">The path</h2><p class="vsub" id="pathsum">35 steps from C++ basics to interview mode.</p></div><div class="seg" role="group" aria-label="Path layout"><button data-act="pmode" data-m="map" aria-pressed="true">Map</button><button data-act="pmode" data-m="list" aria-pressed="false">List</button></div></div>
   <div class="pbar">
-    <div class="bar" id="pathbar"><i style="width:0"></i></div>
+    <div class="bar" id="pathbar" data-bk="path"><i style="width:0"></i></div>
     <div class="seg" role="group" aria-label="Filter problems">
       <button data-act="filter" data-f="all" aria-pressed="true">All</button>
       <button data-act="filter" data-f="core" aria-pressed="false">Core</button>
@@ -352,7 +352,7 @@ button.co{cursor:pointer;color:var(--faint)}button.co:hover{color:var(--ink)}
     </div>
     <div class="frow"><label class="sr" for="cof">Show problems asked at a company</label><select id="cof" class="sel"><option value="">Any company</option></select><button class="tgl" data-act="hotf" aria-pressed="false">Hot 2026 only</button><span class="fsum" id="fsum" aria-live="polite"></span></div>
   </div>
-  <div id="plist"><p class="empty">Loading the path…</p></div>
+  <div id="plist"><div class="card skel" aria-busy="true"><span class="sr">Loading the path…</span><i></i><i></i><i></i></div></div>
   <p class="credit">Company tags: LeetCode data via <a href="https://github.com/liquidslr/leetcode-company-wise-problems" target="_blank" rel="noopener">liquidslr/leetcode-company-wise-problems</a> (Oct 2026) and <a href="https://seanprashad.com/leetcode-patterns/" target="_blank" rel="noopener">Sean Prashad’s LeetCode Patterns</a>.</p>
 </section>
 
@@ -381,7 +381,7 @@ button.co{cursor:pointer;color:var(--faint)}button.co:hover{color:var(--ink)}
 <section id="v-review" class="view" aria-labelledby="h-review" hidden>
   <p class="pr">~/dsa $ cat review.log</p><h2 class="vt" id="h-review">Review</h2>
   <p class="vsub">Solving a problem again from scratch, days later, is what makes it stick. Hard ones come back after 1, 3, 7 and 21 days.</p>
-  <div class="rvgrid" id="rvbody"><div class="card"><p>Loading…</p></div></div>
+  <div class="rvgrid" id="rvbody"><div class="card skel" aria-busy="true"><span class="sr">Loading…</span><i></i><i></i><i></i></div><div class="card skel" aria-hidden="true"><i></i><i></i><i></i></div></div>
 </section>
 
 <style>
@@ -417,7 +417,7 @@ button.co{cursor:pointer;color:var(--faint)}button.co:hover{color:var(--ink)}
 <section id="v-progress" class="view" aria-labelledby="h-progress" hidden>
   <p class="pr">~/dsa $ ./progress --honest</p><h2 class="vt" id="h-progress">Progress</h2>
   <p class="vsub">Proof that you're getting better, even on days it doesn't feel like it.</p>
-  <div class="pgrid" id="pgbody"><div class="card"><p>Loading…</p></div></div>
+  <div class="pgrid" id="pgbody"><div class="card skel" aria-busy="true"><span class="sr">Loading…</span><i></i><i></i><i></i></div><div class="card skel" aria-hidden="true"><i></i><i></i><i></i></div></div>
 </section>
 
 <style>
@@ -545,8 +545,8 @@ input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:
 @media(min-width:960px){.bnav{display:none}}
 .foot{max-width:1180px;margin:-30px auto 0;padding:0 16px calc(var(--nav) + 30px);font-size:13px;color:var(--faint)}
 @media(min-width:960px){.foot{padding-bottom:30px}}
-.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom));transform:translate(-50%,180%);visibility:hidden;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;background:#1a1226;border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.8),0 0 24px -10px rgba(255,95,200,.5);transition:transform .25s ease,visibility .25s;z-index:60;font-size:14px}
-.toast.show{transform:translate(-50%,0);visibility:visible}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom));transform:translate(-50%,180%);visibility:hidden;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;background:#1a1226;border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.8),0 0 24px -10px rgba(255,95,200,.5);transition:transform var(--d2) var(--e-in),visibility var(--d2);z-index:60;font-size:14px}
+.toast.show{transform:translate(-50%,0);visibility:visible;transition:transform var(--d3) var(--e-spring),visibility 0s}
 .toast button{min-height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:transparent;color:var(--pink2);flex:none}
 @media(min-width:960px){.toast{bottom:24px}}
 </style>
@@ -602,8 +602,8 @@ input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:
 <style>
 .sheetw{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center}
 .scrim{position:absolute;inset:0;background:rgba(6,3,10,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.sheet{position:relative;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,#1b1328,#130d1d);border:1px solid var(--line2);border-bottom:0;border-radius:26px 26px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px -20px rgba(255,95,200,.35);animation:up .22s ease}
-@keyframes up{from{transform:translateY(30px);opacity:0}}
+.sheet{position:relative;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,#1b1328,#130d1d);border:1px solid var(--line2);border-bottom:0;border-radius:26px 26px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px -20px rgba(255,95,200,.35);animation:up var(--d3) var(--e-emph)}
+@keyframes up{from{transform:translateY(36px);opacity:0}}
 @media(min-width:700px){.sheetw{align-items:center}.sheet{border-radius:26px;border-bottom:1px solid var(--line2)}}
 .sh{font-size:20px;line-height:1.3;padding-right:10px}
 .sh em{font-style:normal;color:var(--pink2)}
@@ -659,8 +659,9 @@ input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:
 .lvup p{font:800 clamp(18px,5vw,24px)/1.3 var(--disp);margin-top:10px}
 .lvup em{display:block;font-style:normal;font-size:13px;color:var(--faint);margin-top:18px}
 @keyframes lv{0%{transform:scale(.6);opacity:0}40%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
-.achq{position:fixed;left:50%;top:76px;z-index:65;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;border-radius:16px;background:#1b1328;border:1px solid rgba(255,164,92,.5);box-shadow:0 0 30px -8px rgba(255,164,92,.6);visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
-.achq.show{visibility:visible;opacity:1}
+.achq{position:fixed;left:50%;top:76px;z-index:65;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;border-radius:16px;background:#1b1328;border:1px solid rgba(255,164,92,.5);box-shadow:0 0 30px -8px rgba(255,164,92,.6);visibility:hidden;opacity:0;transform:translate(-50%,-14px);transition:opacity var(--d2),transform var(--d2) var(--e-in),visibility var(--d2)}
+.achq.show{visibility:visible;opacity:1;transform:translate(-50%,0);transition:opacity var(--d2),transform var(--d3) var(--e-spring),visibility 0s}
+.achq.show .badge{animation:mpop var(--d3) var(--e-spring) 80ms both}
 .achq small{display:block;font-size:12.5px;color:var(--orange)}
 .achq strong{font-size:15px}
 .badge{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:14px;background:linear-gradient(#1d1529,#1d1529) padding-box,var(--sun) border-box;border:1.5px solid transparent;box-shadow:0 0 14px -2px rgba(255,95,200,.5)}
@@ -835,6 +836,111 @@ input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="roadg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe3ff"/><stop offset=".5" stop-color="#ff5fc8"/><stop offset="1" stop-color="#ffa45c"/></linearGradient></defs></svg>
 <div id="term" class="term" hidden role="dialog" aria-modal="true" aria-label="Terminal"><div class="tbox"><div class="tbar"><i></i><i></i><i></i><span>quack@dsa: ~</span><button data-act="termclose">esc</button></div><div class="tout" id="tout" aria-live="polite"></div><form class="tin" id="tform" autocomplete="off"><label for="tinput">~/dsa $</label><input id="tinput" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Command (Tab completes)"></form></div></div>
+<style>
+/* ---- motion: lively but calm. Tokens in :root (--e-out / --e-emph / --e-spring, --d1/2/3).
+   Only transform/opacity/filter animate; nothing loops except the current map node, the flame and 3D. ---- */
+@keyframes mpop{0%{transform:scale(.7);opacity:0}100%{transform:none;opacity:1}}
+@keyframes mfade{from{opacity:0}}
+@keyframes mout{to{opacity:0}}
+@keyframes mdown{to{transform:translateY(40px);opacity:0}}
+@keyframes mrise{from{opacity:0;transform:translateY(10px)}}
+/* press feedback */
+.chip,.seg button,.tg,.tgl,.fbtn,.wi,.stepper button,.tbtn,.plan button,.th,.lh,.co{transition:transform var(--d1) var(--e-out),background-color var(--d2),border-color var(--d2),color var(--d2),box-shadow var(--d2)}
+.chip:active,.seg button:active,.tg:active,.tgl:active,.stepper button:active,.tbtn:active{transform:scale(.94)}
+.fbtn:active,.wi:not(:disabled):active{transform:scale(.98)}
+.th:active,.lh:active{transform:scale(.995)}
+@media (hover:hover) and (pointer:fine){
+  .btn.pri{position:relative;overflow:hidden;isolation:isolate}
+  .btn.pri::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.38) 48%,transparent 66%);transform:translateX(-130%)}
+  .btn.pri:hover::after{transform:translateX(130%);transition:transform 380ms var(--e-out)}
+  .card,.qc,.topic{transition:border-color var(--d2),box-shadow var(--d2)}
+}
+.chosen{animation:mchosen 520ms var(--e-out)}
+@keyframes mchosen{0%{box-shadow:0 0 0 0 rgba(255,95,200,.55)}100%{box-shadow:0 0 0 14px rgba(255,95,200,0)}}
+/* bars fill from the left */
+.bar>i,.lvbar i,.wbt i{transform-origin:0 50%}
+[data-cu]{display:inline-block;font-variant-numeric:tabular-nums}
+.lvbar{position:relative}
+.lvbar.sweep::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-100%);animation:msweep 700ms var(--e-out) 120ms forwards}
+@keyframes msweep{to{transform:translateX(100%)}}
+/* sheet: pop-in choices, calm exit */
+.sheet .fbtn{animation:mpopin var(--d3) var(--e-spring) both}
+.sheet .fbtn:nth-child(1){animation-delay:60ms}.sheet .fbtn:nth-child(2){animation-delay:100ms}.sheet .fbtn:nth-child(3){animation-delay:140ms}
+@keyframes mpopin{from{opacity:0;transform:translateY(8px) scale(.96)}}
+.sheetw:not([hidden]) .scrim{animation:mfade var(--d2) var(--e-out)}
+.sheetw.closing{pointer-events:none}
+.sheetw.closing .sheet{animation:mdown var(--d2) var(--e-in) forwards}
+.sheetw.closing .scrim{animation:mout var(--d2) var(--e-in) forwards}
+.sheetw.closing .fbtn{animation:none}
+.fbtn.chosen{border-color:var(--pink);background:rgba(255,95,200,.1)}
+/* path row tick: check draws, a tiny burst, the row settles */
+.chk::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid var(--pink);opacity:0;pointer-events:none}
+.row.tick .chk::after{animation:mburst 480ms var(--e-out)}
+@keyframes mburst{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:scale(1.5)}}
+.row.tick .box{animation:mbox var(--d3) var(--e-spring)}
+@keyframes mbox{0%{transform:scale(.6)}100%{transform:none}}
+.row.tick .box svg{animation:mdraw var(--d3) var(--e-out) 70ms both}
+@keyframes mdraw{from{stroke-dashoffset:24;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+.row.tick{animation:msettle 560ms var(--e-out)}
+@keyframes msettle{0%{background:rgba(255,95,200,.10);transform:translateY(-2px)}100%{background:transparent;transform:none}}
+/* stuck ladder: a rung lights up when it unlocks; countdown digits flip */
+.rung{transition:border-color var(--d3),opacity var(--d3)}
+.rung.just{animation:mrung 900ms var(--e-out)}
+@keyframes mrung{0%{box-shadow:0 0 0 0 rgba(95,227,255,.6),0 0 24px rgba(95,227,255,.45)}100%{box-shadow:0 0 0 10px rgba(95,227,255,0),0 0 0 rgba(95,227,255,0)}}
+.rung.just .rn{animation:mpop var(--d3) var(--e-spring)}
+.stk b{display:inline-block;font-variant-numeric:tabular-nums}
+/* quests: strike through + a little "+15 XP" float */
+.ql li{position:relative}
+.ql li.ok span:nth-child(2){text-decoration:none}
+.ql li.ok .qn{background:linear-gradient(rgba(255,95,200,.75),rgba(255,95,200,.75)) 0 58%/100% 1.5px no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ql li.just .qn{animation:mstrike 380ms var(--e-out) both}
+@keyframes mstrike{from{background-size:0 1.5px}}
+.ql li.just .qdot{animation:mpop var(--d3) var(--e-spring)}
+.qfloat{position:absolute;right:0;top:-2px;font:800 12.5px/1 var(--disp);color:var(--yellow);text-shadow:0 0 10px rgba(255,216,107,.6);pointer-events:none;animation:mfloat 1100ms var(--e-out) forwards}
+@keyframes mfloat{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+/* map: the current node breathes; nodes press in */
+.node.cur .orb{animation:mbreathe 2.8s ease-in-out infinite}
+@keyframes mbreathe{50%{transform:scale(1.045)}}
+.node.cur .orb::after{animation-duration:2.8s}
+.orb{transition:transform var(--d1) var(--e-out),filter var(--d2)}
+.node:active .orb{transform:scale(.92);animation:none}
+/* streak flame flickers, gently */
+.schip svg path{transform-box:fill-box;transform-origin:50% 92%;animation:mflame 2.4s ease-in-out infinite}
+@keyframes mflame{0%,100%{transform:none}25%{transform:scale(1.04,.96) rotate(-2deg)}50%{transform:scale(.97,1.05) rotate(1.5deg)}75%{transform:scale(1.03,.98) rotate(-1deg)}}
+/* Quack types his lines (the full line is reserved, so nothing jumps) */
+.tyw{position:relative;display:block}
+.tyg{visibility:hidden}
+.ty{position:absolute;left:0;top:0;right:0}
+.typing .ty::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:2px;vertical-align:-.15em;background:var(--pink);opacity:.8;animation:blink .9s steps(1) infinite}
+.typing{cursor:pointer}
+/* skeletons while the sheet loads */
+.skel{display:grid;gap:10px}
+.skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.04) 0%,rgba(255,255,255,.10) 50%,rgba(255,255,255,.04) 100%) 0 0/200% 100%;animation:mshim 1.3s linear infinite}
+.skel i:nth-child(1){width:38%;height:14px}.skel i:nth-child(2){width:86%}.skel i:nth-child(3){width:64%}
+@keyframes mshim{to{background-position:-200% 0}}
+/* view changes (View Transitions where supported) */
+.vt .view:not([hidden]){view-transition-name:page}
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(page){animation:none}
+::view-transition-old(page){animation:mout 120ms var(--e-out) both}
+::view-transition-new(page){animation:mrise var(--d2) var(--e-out) both}
+/* wardrobe: live 3D Quack on a little stage; thumbnails fade in; locked items are silhouettes */
+.wprev{grid-template-columns:132px minmax(0,1fr)}
+.wstage{position:relative;width:132px;height:132px;border-radius:20px;border:1px solid var(--line);background:radial-gradient(80% 60% at 50% 100%,rgba(255,95,200,.20),transparent 70%),radial-gradient(60% 40% at 50% 92%,rgba(143,124,255,.18),transparent 70%),#0d0913;overflow:hidden;touch-action:pan-y}
+.wstage .qart{position:absolute;inset:14px;width:auto;height:auto}
+.wstage:has(> canvas.fx3d-screen) .qart{visibility:hidden}
+.wstage.live{cursor:grab}.wstage.live:active{cursor:grabbing}
+.wdrag{display:block;margin-top:6px;font-size:12.5px;color:var(--faint)}
+@media(min-width:720px){.wprev{grid-template-columns:168px minmax(0,1fr)}.wstage{width:168px;height:168px}}
+.wi .wimg{width:56px;height:56px;display:block;object-fit:contain}
+.wi svg,.wi .wimg{transition:filter var(--d3),transform var(--d2) var(--e-out)}
+.wi:disabled svg,.wi:disabled .wimg{filter:brightness(0) invert(1) opacity(.16)}
+.wi:disabled{opacity:.8}
+.wi:disabled b{color:var(--dim)}
+.wi[aria-pressed=true] svg,.wi[aria-pressed=true] .wimg{transform:translateY(-2px) scale(1.06)}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.skel i{background:rgba(255,255,255,.06)}}
+</style>
 <canvas id="matrix" hidden aria-hidden="true"></canvas>
 <div id="cfx" class="cfx" aria-hidden="true"></div>
 <div id="combo" class="combo" aria-hidden="true"></div>
