@@ -1,7 +1,7 @@
 /* DSA Step by Step service worker: offline app shell.
    cache-first for vendor files, fonts and icons; network-first for the app and curriculum. */
-const VERSION = 'dsa-v3-2026-12-06-motion-2';
-const SHELL = ['./', './index.html', './core.js', './app.js', './curriculum.json', './manifest.webmanifest'];
+const VERSION = 'dsa-v4-2026-12-06-notes-1';
+const SHELL = ['./', './index.html', './core.js', './md.js', './app.js', './curriculum.json', './manifest.webmanifest'];
 const STATIC = /\/(vendor|icons)\//;
 
 self.addEventListener('install', e => {
