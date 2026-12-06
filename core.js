@@ -2,8 +2,8 @@
 'use strict';
 const SLUG=/^[a-z0-9-]+$/,DATE=/^\d{4}-\d{2}-\d{2}$/,GID=/^[a-f0-9]{8,64}$/i,TID=/^[A-Za-z0-9_.-]{1,80}$/,WK=/^\d{4}-W\d{2}$/;
 const BADKEY=new Set(['__proto__','constructor','prototype']);
-const IV=[1,3,7,21],FEELS=['easy','effort','help'],FOCUS_OPTS=[15,20,25,30,45];
-const DEF={floor:1,goal:2,bonus:3,focusMins:25,plan:'',remind:'',notify:false,theme:'sunset',fx:true,wear:null,reviewCap:4,targets:[],interviewDate:'',battery:true};
+const NOTE_LOCK_OPTS=[5,7,10],IV=[1,3,7,21],FEELS=['easy','effort','help'],FOCUS_OPTS=[15,20,25,30,45];
+const DEF={floor:1,goal:2,bonus:3,focusMins:25,plan:'',remind:'',notify:false,theme:'sunset',fx:true,wear:null,reviewCap:4,targets:[],interviewDate:'',battery:true,noteLock:7};
 const THEMES=['sunset','midnight','focus','light'];
 const GRADE_IDS=['again','good','easy'];
 const TAG_IDS=['pattern','edge','tle','bug'];
@@ -57,6 +57,7 @@ function cleanSettings(o){
   s.notify=o.notify===true;s.theme=THEMES.includes(o.theme)?o.theme:'sunset';s.fx=o.fx!==false;
   s.wear=Array.isArray(o.wear)?[...new Set(o.wear.filter(x=>typeof x==='string'&&COSMETIC_IDS.includes(x)))].slice(0,6):null;
   s.reviewCap=clampN(o.reviewCap,1,15,DEF.reviewCap);
+  s.noteLock=NOTE_LOCK_OPTS.includes(+o.noteLock)?+o.noteLock:DEF.noteLock;
   const seenT=new Set();s.targets=(Array.isArray(o.targets)?o.targets:[]).filter(x=>typeof x==='string').map(x=>x.trim().slice(0,40)).filter(x=>x&&!seenT.has(x.toLowerCase())&&seenT.add(x.toLowerCase())).slice(0,3);
   s.interviewDate=typeof o.interviewDate==='string'&&DATE.test(o.interviewDate)?o.interviewDate:'';
   s.battery=o.battery!==false;
@@ -262,6 +263,10 @@ const dueReviews=(s,today)=>Object.keys(s.reviews).filter(k=>{const r=s.reviews[
 function reviewsDoneOn(s,day){let n=0;for(const k of Object.keys(s.reviews))for(const d of s.reviews[k].log)if(d===day)n++;return n;}
 /* daily cap: { today: due slugs for today (oldest first, cap minus reviews already done today), overdue: how many more
    are waiting beyond the cap, upcoming: [{slug,due}] in the next 7 days, all: every due slug } */
+
+/* Review note lock: while a review is due (and not yet redone today), the saved note stays hidden;
+   inside a review session it unlocks after settings.noteLock minutes. */
+function noteDueLocked(s,slug,today){const r=s.reviews[slug];if(!r||r.mastered||!DATE.test(r.due||'')||r.due>today)return false;if((r.log||[]).includes(today))return false;return !!(s.notes[slug]&&String(s.notes[slug]).trim());}
 function reviewsDue(s,today,cap){
   cap=clampN(cap==null?s.settings.reviewCap:cap,1,15,DEF.reviewCap);
   const all=dueReviews(s,today),slots=Math.max(0,cap-reviewsDoneOn(s,today)),end=addDays(today,7),up=[];

@@ -77,6 +77,7 @@ pre{margin:8px 0 0;padding:14px;overflow-x:auto;background:var(--code);border:1p
 :root[data-theme=midnight]{--pink:#b38bff;--pink2:#cbb0ff;--orange:#5fe3ff;--sun:linear-gradient(90deg,#8f7cff,#6fa8ff 55%,#5fe3ff)}
 :root[data-theme=midnight] body{background:radial-gradient(1200px 600px at 85% -10%,rgba(143,124,255,.1),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(95,227,255,.06),transparent 60%),var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.nlock{display:grid;gap:10px;padding:16px;border:1px dashed var(--line2);border-radius:16px;background:rgba(var(--wrgb),.03)}.nlock b{font-family:var(--num,inherit)}.nlock .nlic{display:flex;gap:10px;align-items:center;color:var(--dim)}.nlock .nlic svg{flex:none;width:18px;height:18px;opacity:.8}.nlock.ready{border-style:solid;border-color:var(--cyan)}.nlock button[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}.nlockrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--dim);font-size:14px;padding:10px 12px;border:1px dashed var(--line2);border-radius:12px}
 </style>
 </head>
 <body>
@@ -480,6 +481,9 @@ input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:
       <h3 class="ch">Reviews per day</h3>
       <p class="cd">A cap, so a busy week never turns into a pile. Extra reviews wait their turn, or you can spread them out.</p>
       <div class="stp"><div>Daily review cap<small>Reviews beyond this wait for later days</small></div><div class="stepper"><button data-act="rcap" data-d="-1" aria-label="Fewer reviews per day">−</button><output id="o-rcap">4</output><button data-act="rcap" data-d="1" aria-label="More reviews per day">+</button></div></div>
+      <h3 class="ch">Saved note during a review</h3>
+      <p class="cd">Your note stays locked while a review is due, so you rebuild the solution from memory first. In a review it unlocks after:</p>
+      <div class="seg" role="group" aria-label="Minutes before your saved note unlocks in a review" id="nlseg"></div>
     </div>
     <div class="card" id="s-targets">
       <h3 class="ch">Targets</h3>

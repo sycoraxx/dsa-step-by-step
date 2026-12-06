@@ -20,7 +20,7 @@ let state=empty(),fromOld=false;
 (function(){let raw=null;try{raw=JSON.parse(ls.get(KEY)||'null');}catch(e){}if(!raw){try{raw=JSON.parse(ls.get(OLD)||'null');fromOld=!!raw;}catch(e){}}state=clean(raw);})();
 const saveLocal=()=>ls.set(KEY,JSON.stringify(state));
 if(fromOld)saveLocal();
-(function(){try{const o=JSON.parse(ls.get(SESS)||'null');if(isObj(o)&&SLUG.test(o.slug)&&['new','review','checkpoint'].includes(o.mode)&&Number.isFinite(o.start)&&o.start<=Date.now()&&Date.now()-o.start<864e5)session={slug:o.slug,mode:o.mode,start:o.start,short:o.short===true,un:isObj(o.un)?o.un:{},shown:isObj(o.shown)?o.shown:{},stuck:isObj(o.stuck)&&RUNGS.some(r=>r.k===o.stuck.k)&&Number.isFinite(o.stuck.at)?o.stuck:null,said:{}};}catch(e){}})();
+(function(){try{const o=JSON.parse(ls.get(SESS)||'null');if(isObj(o)&&SLUG.test(o.slug)&&['new','review','checkpoint'].includes(o.mode)&&Number.isFinite(o.start)&&o.start<=Date.now()&&Date.now()-o.start<864e5)session={slug:o.slug,mode:o.mode,start:o.start,short:o.short===true,un:isObj(o.un)?o.un:{},shown:isObj(o.shown)?o.shown:{},stuck:isObj(o.stuck)&&RUNGS.some(r=>r.k===o.stuck.k)&&Number.isFinite(o.stuck.at)?o.stuck:null,noteShown:o.noteShown===true,said:{}};}catch(e){}})();
 const saveSession=()=>ls.set(SESS,session?JSON.stringify(session):'');
 const hhmm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());};
 /* v4: this device's id (not synced) — each device writes only its own focus-session sub-key */
@@ -431,7 +431,7 @@ function rowHTML(t,p){
   return `<li class="row${d?' done':''}${p.level==='stretch'?' str':''}" data-row="${s}"><label class="chk"><input type="checkbox" data-act="check" data-slug="${s}"${d?' checked':''} aria-label="Done: ${esc(p.title)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>`+
     `<div class="rb"><a class="rt" href="${lc(s)}" target="_blank" rel="noopener">${esc(p.title)}</a><div class="rm">${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${p.level}">${p.level}</span>${cp?`<span class="cpb">${gs.length>1?(gi===0?'checkpoint 1/2':'checkpoint 2/2 · twist'):'checkpoint'}</span>`:''}${tgtMark(p)}${noteMark(s)}${rv}${state.feel[s]?`<span class="fl">${FEEL_TXT[state.feel[s]]}</span>`:''}${coChips(p,'r',false)}</div>`+
     `<div class="rtg">${p.hint?`<button class="tg" data-act="tg" data-k="h" data-slug="${s}" aria-pressed="${hs}">hint</button>`:''}${p.approach?`<button class="tg" data-act="tg" data-k="a" data-slug="${s}" aria-pressed="${as}">approach</button>`:''}<button class="tg" data-act="tg" data-k="n" data-slug="${s}" aria-pressed="${ns}" aria-expanded="${ns}">notes</button>${d?'':`<button class="tg" data-act="focus" data-slug="${s}" data-mode="${cp?'checkpoint':'new'}">focus</button>`}</div>`+
-    (hs?`<p class="hint">${esc(p.hint)}</p>`:'')+(as?`<p class="appr">${esc(p.approach)}</p>`:'')+(ns?nedHTML(s,'p'):'')+'</div></li>';
+    (hs?`<p class="hint">${esc(p.hint)}</p>`:'')+(as?`<p class="appr">${esc(p.approach)}</p>`:'')+(ns?(noteHidden(s)?nlockRowHTML(s):nedHTML(s,'p')):'')+'</div></li>';
 }
 function listHTML(t,list){
   const gs=groupsOf(list);
@@ -525,7 +525,7 @@ function renderReview(){
   const later=keys.filter(k=>{const r=state.reviews[k];return !r.mastered&&r.due&&r.due>td&&gap(td,r.due)>7;}).length;
   const mastered=keys.filter(k=>state.reviews[k].mastered).length,rot=keys.length-mastered,doneToday=reviewsDoneOn(state,td);
   let h=`<div class="card"><h3 class="ch">Due today</h3><p class="cd">${due.length?`Your cap is ${cap} a day${doneToday?` (${doneToday} done today)`:''}. Up to 2 show on Today, oldest first.`:doneToday?`That’s today’s reviews done (${doneToday}). Nice.`:'Nothing due. New problems get the stage today.'}</p>`;
-  const ntg=k=>`<button class="tg" data-act="tg" data-k="n" data-slug="${k}" aria-pressed="${tg.has('n:'+k)}" aria-expanded="${tg.has('n:'+k)}">notes</button>`,ned=k=>tg.has('n:'+k)?`<div class="rnotes">${nedHTML(k,'r')}</div>`:'';
+  const ntg=k=>`<button class="tg" data-act="tg" data-k="n" data-slug="${k}" aria-pressed="${tg.has('n:'+k)}" aria-expanded="${tg.has('n:'+k)}">notes</button>`,ned=k=>tg.has('n:'+k)?`<div class="rnotes">${noteHidden(k)?nlockRowHTML(k):nedHTML(k,'r')}</div>`:'';
   if(due.length)h+=`<ul class="rlist">${due.map(k=>{const {t,p}=ix[k],r=state.reviews[k];return `<li class="ri" data-ri="${k}"><div><a href="${lc(k)}" target="_blank" rel="noopener">${esc(p.title)}</a><small>${rvBadge(r)}${esc(shortTitle(t.title))} · due ${r.due===td?'today':fmtDay(r.due)} ${noteMark(k)}</small></div><div class="riacts">${ntg(k)}<button class="btn sm" data-act="focus" data-slug="${k}" data-mode="review">Review</button></div>${ned(k)}</li>`;}).join('')}</ul>`;
   if(D.overdue>0)h+=`<div class="rvmore"><span><b>${D.overdue} more waiting</b> beyond today’s cap. No pile-up needed.</span><button class="btn sm cy" data-act="spread">Spread them out</button></div>`;
   h+='</div><div class="card"><h3 class="ch">Coming up</h3><p class="cd">The next 7 days.</p>';
@@ -604,8 +604,8 @@ function noteCardHTML(e){
   const {s:sl,t,p,text,mod}=e,ed=nEditing.has(sl),ex=nExpanded.has(sl);
   return `<article class="ncard" data-nslug="${sl}"><div class="nch"><button class="ntitle" data-act="nopen" data-slug="${sl}" title="Open in focus mode">${esc(p.title)}</button>${pill(p)}</div>`+
     `<p class="nmeta">Step ${t.step} · ${esc(shortTitle(t.title))}${p.group?' › '+esc(p.group):''} · <time${mod?` datetime="${new Date(mod).toISOString()}"`:''}>edited ${esc(relTime(mod))}</time></p>`+
-    (ed?nedHTML(sl,'n'):`<div class="md nbody${ex?'':' clip'}">${mdRender(text)}</div><button class="nmore" data-act="nmore" data-slug="${sl}" hidden>${ex?'Show less':'Show more'}</button>`)+
-    `<div class="nacts"><button class="btn sm" data-act="nedit" data-slug="${sl}">${ed?'Done':'Edit'}</button><button class="btn sm ghost" data-act="ncopy" data-slug="${sl}">Copy as Markdown</button><a class="btn sm ghost" href="${lc(sl)}" target="_blank" rel="noopener noreferrer">LeetCode${EXT}</a></div></article>`;
+    (noteHidden(sl)?nlockRowHTML(sl):ed?nedHTML(sl,'n'):`<div class="md nbody${ex?'':' clip'}">${mdRender(text)}</div><button class="nmore" data-act="nmore" data-slug="${sl}" hidden>${ex?'Show less':'Show more'}</button>`)+
+    `<div class="nacts">${noteHidden(sl)?'':`<button class="btn sm" data-act="nedit" data-slug="${sl}">${ed?'Done':'Edit'}</button><button class="btn sm ghost" data-act="ncopy" data-slug="${sl}">Copy as Markdown</button>`}<a class="btn sm ghost" href="${lc(sl)}" target="_blank" rel="noopener noreferrer">LeetCode${EXT}</a></div></article>`;
 }
 function renderNotes(){
   if(!loaded)return;
@@ -695,6 +695,7 @@ function renderSettings(){
   const st=state.settings;
   for(const k of ['floor','goal','bonus'])$('o-'+k).textContent=String(st[k]);
   $('fseg').innerHTML=FOCUS_OPTS.map(m=>`<button data-act="fmins" data-m="${m}" aria-pressed="${st.focusMins===m}">${m} min</button>`).join('');
+  {const nl=$('nlseg');if(nl)nl.innerHTML=[5,7,10].map(m=>`<button data-act="nlock" data-m="${m}" aria-pressed="${(st.noteLock||7)===m}">${m} min</button>`).join('');}
   if(document.activeElement!==$('planin'))$('planin').value=st.plan;
   $('o-rcap').textContent=String(st.reviewCap);
   $('themeseg').innerHTML=THEME_UI.filter(t=>THEMES.includes(t.k)).map(t=>`<button data-act="theme" data-k="${t.k}" aria-pressed="${st.theme===t.k}">${esc(t.n)}</button>`).join('');
@@ -842,6 +843,14 @@ function timerSVG(){
   const marks=at.map(a=>{const an=(a/max)*2*Math.PI-Math.PI/2;return `<circle class="mk" cx="${(100+R*Math.cos(an)).toFixed(1)}" cy="${(100+R*Math.sin(an)).toFixed(1)}" r="3.2"/>`;}).join('');
   return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd86b"/><stop offset=".5" stop-color="#ffa45c"/><stop offset="1" stop-color="#ff5fc8"/></linearGradient></defs><circle cx="100" cy="100" r="${R}" class="rt"/><circle id="tarc" cx="100" cy="100" r="${R}" class="rv" stroke="url(#rg2)" stroke-dasharray="0 ${C.toFixed(1)}" transform="rotate(-90 100 100)"/>${marks}</svg>`;
 }
+
+/* ---- review note lock ---- */
+const NLSVG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function lockSecs(){return (state.settings.noteLock||7)*60;}
+function inReviewOf(sl){return !!(session&&session.mode==='review'&&session.slug===sl);}
+function noteHidden(sl){if(!noteDueLocked(state,sl,today()))return false;if(inReviewOf(sl)&&session.noteShown)return false;return true;}
+function nlockRowHTML(sl){return `<div class="nlockrow">${NLSVG}<span>Your note is locked until you’ve redone this review. Start the review: it unlocks after ${state.settings.noteLock||7} minutes.</span><button class="btn sm" data-act="focus" data-slug="${sl}" data-mode="review">Start review</button></div>`;}
+function nlockFocusHTML(){const left=lockSecs()-elapsed(),ready=left<=0;return `<div class="nlock${ready?' ready':''}" id="noteLock"><div class="nlic">${NLSVG}<span id="nlTxt">${ready?'Your saved note is ready if you want it. Try to finish without it first.':'Your saved note unlocks in <b id="nlClock">'+mmss(left)+'</b>. Rebuild it from memory first: that’s what makes it stick.'}</span></div><div class="acts"><button class="btn sm" data-act="noteshow" id="nlBtn"${ready?'':' disabled aria-disabled="true"'}>Show my note</button></div></div>`;}
 let ladderSig='',rungPrev=[],revealK=null;
 function renderFocus(){
   homeDuck();
@@ -851,7 +860,7 @@ function renderFocus(){
     `<div class="fhead"><h2 id="fTitle" tabindex="-1">${esc(p.title)}</h2>${probMeta(p)}${p.companies.length?`<p class="asked">${esc(askedLine(p.companies))}</p>`:''}${coChips(p,'f',false)}<a class="btn" href="${lc(p.slug)}" target="_blank" rel="noopener">Open on LeetCode${EXT}</a></div>`+
     `<div class="timer">${timerSVG()}<div class="tc"><b id="fClock">0:00</b><span id="fSub">of ${F}:00 time box</span></div></div><div class="fduck"><div class="duckslot" id="fDuckSlot"></div><p class="fmsg nudge" id="fMsg"></p></div>`+
     `<ol class="ladder" id="ladder" aria-label="Stuck ladder"></ol>`+
-    `<div class="fnotes"><p class="fnl">Your notes for this problem <a href="#notes" data-act="nfocus" data-slug="${p.slug}">all notes</a></p>${nedHTML(p.slug,'f')}</div>`+
+    `<div class="fnotes" id="fNotes"><p class="fnl">Your notes for this problem${noteHidden(p.slug)?'':` <a href="#notes" data-act="nfocus" data-slug="${p.slug}">all notes</a>`}</p>${noteHidden(p.slug)?nlockFocusHTML():nedHTML(p.slug,'f')}</div>`+
     `<div class="fend"><div class="acts"><button class="btn pri" data-act="ffinish">${session.mode==='review'?'I’ve redone it':'I solved it'}</button></div></div></div>`;
   ladderSig='';rungPrev=[];$('fDuckSlot').appendChild($('quack'));tickFocus();growAll($('focus'));
 }
@@ -878,6 +887,7 @@ function tickFocus(){
     if(before){RUNGS.forEach((R,i)=>{if(rungOpen(i)&&!session.said[R.k]&&i>0){session.said[R.k]=true;$('live').textContent=R.n+' unlocked.';if(i===1){sayQ('rung');mood('think',3000);}else if(i===3)sayQ('solutions');}});}
     else RUNGS.forEach((R,i)=>{if(rungOpen(i))session.said[R.k]=true;});
   }
+  const nl=$('noteLock');if(nl){const left=lockSecs()-e;const c=$('nlClock');if(left>0){if(c)c.textContent=mmss(left);}else if(!nl.classList.contains('ready')){nl.classList.add('ready');const tx=$('nlTxt');if(tx)tx.textContent='Your saved note is ready if you want it. Try to finish without it first.';const bt=$('nlBtn');if(bt){bt.disabled=false;bt.removeAttribute('aria-disabled');}$('live').textContent='Your saved note is unlocked.';}}
   const sk=document.querySelector('[data-stk]');if(sk&&session.stuck){const v=mmss((session.stuck.at-Date.now())/1000);if(sk.textContent!==v){sk.textContent=v;anim(sk,[{transform:'translateY(-40%)',opacity:.25},{transform:'none',opacity:1}],{duration:180,easing:EASE.out});}}
 }
 function startTick(){if(tickT)return;tickT=setInterval(()=>{if(!session){clearInterval(tickT);tickT=null;return;}tickFocus();},1000);}
@@ -1061,6 +1071,8 @@ document.addEventListener('click',e=>{
     case 'pmode':pathMode=b.dataset.m==='list'?'list':'map';ls.set('dsa-step-pathmode',pathMode);renderPath();refocus({act:'pmode',k:'',v:''});break;
     case 'node':{if(!byId[id])break;openId=openId===id?null:id;renderPath();refocus({act:'node',k:'id',v:id});if(openId){const el=document.getElementById('panel-'+id);if(el){appear(el,-6);el.scrollIntoView({block:'nearest',behavior:reduced()?'auto':'smooth'});}}break;}
     case 'rh':{const k=b.dataset.k,cur=state.settings[k];commit(()=>{setSetting(state,k,cur+(+b.dataset.d));},null);break;}
+    case 'noteshow':{if(!session||session.mode!=='review'||elapsed()<lockSecs())break;session.noteShown=true;saveSession();const fn=$('fNotes');if(fn){fn.innerHTML=`<p class="fnl">Your notes for this problem <a href="#notes" data-act="nfocus" data-slug="${session.slug}">all notes</a></p>${nedHTML(session.slug,'f')}`;growAll(fn);}break;}
+    case 'nlock':{const m=+b.dataset.m;if([5,7,10].includes(m))commit(()=>{setSetting(state,'noteLock',m);},null);break;}
     case 'fmins':{const m=+b.dataset.m;if(FOCUS_OPTS.includes(m))commit(()=>{setSetting(state,'focusMins',m);},null);break;}
     case 'rcap':{const v=Math.max(1,Math.min(15,(state.settings.reviewCap|0)+(+b.dataset.d)));if(v!==state.settings.reviewCap)commit(()=>{setSetting(state,'reviewCap',v);},null);break;}
     case 'spread':{if(!dueNow(td).overdue)break;const snap=JSON.stringify(state);let res=null;commit(()=>{res=spreadOverdue(state,td,state.settings.reviewCap);},null);const n=res?res.moved:0;toast(n?`Spread ${n} review${n===1?'':'s'} out${res.until?' until '+fmtDay(res.until):''}. No pile-up.`:'Nothing to spread.',n?snap:null);break;}
