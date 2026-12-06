@@ -205,25 +205,47 @@ document.addEventListener('click',e=>{if(typeDone&&e.target.closest&&e.target.cl
 
 /* ---------- Quack (SVG fallback duck; 3D duck via fx3d.js when available) ---------- */
 const WEAR_ART={
-  hoodie:{back:'<path d="M17 40c0-17 11-28 24-28s24 11 24 28c0 6-2 10-5 13l-6-5c2-2 3-5 3-8 0-10-7-18-16-18s-16 8-16 18c0 4 1 7 3 9l-6 5c-3-3-5-8-5-14z" fill="#3a2a5c" stroke="#8f7cff" stroke-width="1.4"/>'},
-  cape:{back:'<path d="M58 50c14 2 26 10 34 24-6 10-18 16-30 15l-8-30z" fill="url(#qcape)" stroke="#ff5fc8" stroke-width="1"/>'},
-  scarf:{front:'<path d="M27 52c8 5 20 6 30 1l2 6c-11 5-24 5-33-1z" fill="#ff5fc8"/><path d="M49 56l4 15-6 1-3-14z" fill="#ff5fc8"/><path d="M28 54h29" stroke="#ffd86b" stroke-width="1.4" stroke-dasharray="3 3"/>'},
-  sunglasses:{front:'<rect x="24" y="27" width="15" height="9" rx="4" fill="#120a1a"/><rect x="41" y="27" width="11" height="9" rx="4" fill="#120a1a"/><path d="M39 31h2M52 30l6-2" stroke="#120a1a" stroke-width="2"/><path d="M27 29l5 0" stroke="#ff8ad8" stroke-width="1.5" stroke-linecap="round"/>'},
-  visor:{front:'<rect x="21" y="26" width="38" height="9" rx="4.5" fill="rgba(95,227,255,.35)" stroke="#5fe3ff" stroke-width="1.6"/><path d="M25 30h28" stroke="#d7f8ff" stroke-width="1.2" stroke-linecap="round"/>'},
-  'pixel-shades':{front:'<path d="M22 27h34v3h-3v3h-3v3h-6v-3h-2v-3h-4v3h-2v3h-6v-3h-3v-3h-5z" fill="#0b0710"/><path d="M27 30h3M41 30h3" stroke="#fff" stroke-width="1.6"/>'},
-  headphones:{front:'<path d="M22 34c0-14 9-22 19-22s19 8 19 22" fill="none" stroke="#2c2140" stroke-width="4"/><path d="M22 34c0-14 9-22 19-22s19 8 19 22" fill="none" stroke="#5fe3ff" stroke-width="1.4"/><rect x="17" y="30" width="9" height="13" rx="4" fill="#ff5fc8"/><rect x="56" y="30" width="9" height="13" rx="4" fill="#ff5fc8"/>'},
-  'party-hat':{front:'<path d="M33 18l9-17 9 17z" fill="#5fe3ff" stroke="#120a1a" stroke-width=".8"/><path d="M36 12l11 0M38.5 7h7" stroke="#ff5fc8" stroke-width="2"/><circle cx="42" cy="1.5" r="2.6" fill="#ffd86b"/>'},
-  crown:{front:'<path d="M28 18l4-11 6 7 4-10 4 10 6-7 4 11z" fill="#ffd86b" stroke="#ffa45c" stroke-width="1"/><circle cx="42" cy="11" r="1.8" fill="#ff5fc8"/><circle cx="33" cy="13" r="1.3" fill="#5fe3ff"/><circle cx="51" cy="13" r="1.3" fill="#5fe3ff"/>'}
+  /* 3/4 view facing left, like the 3D Quack. Head centre (44,38) r19; eyes: far (31,33), near (47,31); bill points left from (34,42). */
+  hoodie:{back:'<path d="M20 44c-3-17 7-31 24-31s27 14 24 31c-1 7-5 12-10 15l-4-6c4-3 6-7 6-11 0-11-7-19-16-19s-17 8-17 19c0 4 2 8 5 11l-5 6c-4-3-6-9-7-15z" fill="#4b3780" stroke="#8f7cff" stroke-width="1.2"/><path d="M26 41c0-13 8-21 18-21s18 8 18 21" fill="none" stroke="#b9a8ff" stroke-width="2" stroke-linecap="round"/>',
+          front:'<path d="M39 56l-2 13M50 56l1 13" stroke="#e9e2f5" stroke-width="1.6" stroke-linecap="round"/><circle cx="37" cy="70" r="1.6" fill="#e9e2f5"/><circle cx="51" cy="70" r="1.6" fill="#e9e2f5"/>'},
+  cape:{back:'<path d="M50 50c16-2 32 6 42 22 4 7 6 15 5 23-12-3-26-3-40 1z" fill="url(#qcape)"/><path d="M57 54c10 4 19 13 24 26" fill="none" stroke="#ffb3e6" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>',
+        front:'<circle cx="52" cy="55" r="2.4" fill="#ffd86b" stroke="#ffa45c" stroke-width=".8"/>'},
+  scarf:{front:'<path d="M28 51c10 6 24 6 33 0l2 6c-11 7-26 7-37 0z" fill="#ff5fc8"/><path d="M33 55l-5 15 6 2 4-14z" fill="#e94bb5"/><path d="M30 54c9 4 21 4 31 0" fill="none" stroke="#ffd86b" stroke-width="1.3" stroke-dasharray="2.5 2.5"/>'},
+  sunglasses:{front:'<rect x="25" y="28.5" width="10" height="8" rx="3.5" fill="#120a1a"/><rect x="39.5" y="26.5" width="15" height="10" rx="4.5" fill="#120a1a"/><path d="M35 31.5q2.2-1.6 4.5-.8M54.5 30l7.5-2.5" stroke="#120a1a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M42.5 29l5-.6" stroke="#ff8ad8" stroke-width="1.4" stroke-linecap="round"/>'},
+  visor:{front:'<path d="M23 28.5q21-6 41 0v8.5q-20-5-41 0z" fill="rgba(95,227,255,.32)" stroke="#5fe3ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M27 31q16-3.5 33 0" stroke="#d7f8ff" stroke-width="1.1" fill="none" stroke-linecap="round"/>'},
+  'pixel-shades':{front:'<path d="M23 28h38v3h-2v3h-2v3h-8v-3h-2v-3h-5v3h-2v3h-7v-3h-2v-3h-8z" fill="#0b0710"/><path d="M27.5 30.5h3M44.5 30.5h3" stroke="#fff" stroke-width="1.6"/>'},
+  headphones:{back:'<rect x="21" y="33" width="7" height="12" rx="3.5" fill="#c4479b"/>',
+              front:'<path d="M25 37c0-14 8-21 19-21s19 7 19 21" fill="none" stroke="#2c2140" stroke-width="4.5" stroke-linecap="round"/><path d="M25 37c0-14 8-21 19-21s19 7 19 21" fill="none" stroke="#5fe3ff" stroke-width="1.4" stroke-linecap="round"/><rect x="57" y="31" width="10" height="15" rx="5" fill="#ff5fc8"/><rect x="59.5" y="34" width="5" height="9" rx="2.5" fill="#ffb3e6" opacity=".55"/>'},
+  'party-hat':{front:'<path d="M34 21l11-20 11 19z" fill="#5fe3ff"/><path d="M38.5 13l12 1M41.5 7.5l7 .6" stroke="#ff5fc8" stroke-width="2.2" stroke-linecap="round"/><path d="M33 21q11 3 24-1" stroke="#ffd86b" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="45" cy="1.5" r="2.8" fill="#ffd86b"/>'},
+  crown:{front:'<path d="M31 21l3-12 6 6 4-10 4 10 6-6 3 12q-13 3-26 0z" fill="#ffd86b" stroke="#ffa45c" stroke-width="1" stroke-linejoin="round"/><circle cx="44" cy="15.5" r="1.9" fill="#ff5fc8"/><circle cx="36" cy="17" r="1.3" fill="#5fe3ff"/><circle cx="52" cy="17" r="1.3" fill="#5fe3ff"/>'}
 };
 function duckSVG(wear,id){
   const w=wear||[],back=w.map(k=>WEAR_ART[k]&&WEAR_ART[k].back||'').join(''),front=w.map(k=>WEAR_ART[k]&&WEAR_ART[k].front||'').join(''),u=id||'q';
-  return `<svg viewBox="-4 -4 108 108" aria-hidden="true"><defs><radialGradient id="${u}b" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#fff1a8"/><stop offset=".55" stop-color="#ffd86b"/><stop offset="1" stop-color="#ffa45c"/></radialGradient><linearGradient id="qcape" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fc8"/><stop offset="1" stop-color="#8f7cff"/></linearGradient><filter id="${u}g" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#ff5fc8" flood-opacity=".55"/></filter></defs>`+
-    `<ellipse cx="54" cy="96" rx="30" ry="4" fill="#ff5fc8" opacity=".25"/><g class="body" filter="url(#${u}g)">${back}`+
-    `<path d="M84 52c7-6 12-4 12 1 0 6-6 9-10 9" fill="url(#${u}b)"/><ellipse cx="55" cy="68" rx="34" ry="25" fill="url(#${u}b)"/><circle cx="40" cy="36" r="20" fill="url(#${u}b)"/>`+
-    `<path class="wing" d="M50 64c8-8 24-8 30 2-6 9-22 11-30-2z" fill="#ffc35c" stroke="#ff9f45" stroke-width="1"/>`+
-    `<path d="M22 37c-6 0-14 1-16 4 2 4 10 5 17 3z" fill="#ff8f5c"/><path d="M7 41c5 1 11 1 16 0" stroke="#d9663a" stroke-width="1" fill="none"/>`+
-    `<circle cx="33" cy="31" r="4" fill="#1b0a1f"/><circle cx="34.4" cy="29.6" r="1.4" fill="#fff"/><ellipse class="lid" cx="33" cy="31" rx="4.6" ry="4.4" fill="#ffd86b"/>`+
-    `<ellipse cx="25" cy="42" rx="3.2" ry="2" fill="#ff8ad8" opacity=".5"/>${front}</g></svg>`;
+  const lid='style="transform-box:fill-box;transform-origin:center"';
+  return `<svg viewBox="-4 -4 108 108" aria-hidden="true"><defs>`+
+    `<radialGradient id="${u}b" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#fff4b8"/><stop offset=".5" stop-color="#ffd86b"/><stop offset="1" stop-color="#f7a24f"/></radialGradient>`+
+    `<radialGradient id="${u}h" cx="40%" cy="32%" r="72%"><stop offset="0" stop-color="#fff6c4"/><stop offset=".55" stop-color="#ffd86b"/><stop offset="1" stop-color="#f4a752"/></radialGradient>`+
+    `<linearGradient id="${u}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb072"/><stop offset="1" stop-color="#ff7f45"/></linearGradient>`+
+    `<linearGradient id="qcape" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fc8"/><stop offset="1" stop-color="#8f7cff"/></linearGradient>`+
+    `<filter id="${u}g" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#ff5fc8" flood-opacity=".45"/></filter></defs>`+
+    `<ellipse cx="55" cy="95" rx="31" ry="4" fill="#ff5fc8" opacity=".22"/><g class="body" filter="url(#${u}g)">${back}`+
+    /* tail, body, belly sheen, wing */
+    `<path d="M80 62c4-9 10-15 15-15 2 6 0 15-6 21z" fill="url(#${u}b)"/>`+
+    `<path d="M22 72c0-14 14-23 33-23 20 0 34 9 34 22 0 13-14 21-34 21S22 86 22 72z" fill="url(#${u}b)"/>`+
+    `<path d="M30 80c8 6 22 8 36 6" fill="none" stroke="#fff4b8" stroke-width="2" opacity=".55" stroke-linecap="round"/>`+
+    `<path class="wing" d="M53 67c7-9 23-10 30-1-4 9-20 12-30 1z" fill="#ffc45e" stroke="#f39a43" stroke-width="1" style="transform-box:fill-box;transform-origin:20% 50%"/>`+
+    /* head */
+    `<circle cx="44" cy="38" r="19" fill="url(#${u}h)"/><ellipse cx="37" cy="27" rx="6" ry="3.6" fill="#fffbe0" opacity=".55" transform="rotate(-18 37 27)"/>`+
+    /* eyes: far eye a little smaller (3/4 view) */
+    `<ellipse cx="31" cy="33" rx="2.6" ry="3.4" fill="#1b0a1f"/><circle cx="31.9" cy="31.8" r=".9" fill="#fff"/>`+
+    `<ellipse cx="47" cy="31" rx="3.6" ry="4.2" fill="#1b0a1f"/><circle cx="48.3" cy="29.5" r="1.3" fill="#fff"/><circle cx="46" cy="33" r=".6" fill="#fff" opacity=".7"/>`+
+    `<ellipse class="lid" cx="31" cy="33" rx="3.2" ry="3.9" fill="#ffd86b" ${lid}/><ellipse class="lid" cx="47" cy="31" rx="4.2" ry="4.8" fill="#ffd86b" ${lid}/>`+
+    /* cheek + bill */
+    `<ellipse cx="53" cy="41" rx="3.4" ry="2.1" fill="#ff8ad8" opacity=".45"/>`+
+    `<path d="M37 40c-6-3-15-3-21 0-2 1.5-1 3.5 1 4.2 6 2 14 2 20-.8z" fill="url(#${u}k)"/>`+
+    `<path d="M36 44c-5 3-12 3.6-17 1.6 1.6 3 6 4.6 11 4.2 3-.3 5-1.6 6-3z" fill="#e8693a"/>`+
+    `<path d="M22 41.2q1.4-.6 2.6 0" stroke="#c9562c" stroke-width="1" fill="none" stroke-linecap="round"/>`+
+    `${front}</g></svg>`;
 }
 let sayLock=false,sayT=null,lastLine='',moodT=null,idleT=null,duckWear='';
 function myCosmetics(){const lv=levelOf(L().total).level,x=loaded?achStats(topics,state,now(),L()):{best:0,unl:0,dpAll:false,konami:!!state.ach.cheat};x.level=lv;return unlockedCosmetics(x);}
