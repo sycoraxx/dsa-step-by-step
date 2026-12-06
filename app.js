@@ -3,13 +3,20 @@
 {
 
 const KEY='dsa-step-v2',OLD='dsa-step-v1',SESS='dsa-step-session',TOKEN='dsa-step-token',GIST='dsa-step-gist',FILE='dsa-progress.json',API='https://api.github.com';
-const VIEWS=['today','path','review','progress','settings','notes'],ALIAS={roadmap:'path',revisit:'review',sync:'settings',mynotes:'notes'};
+const VIEWS=['today','path','review','progress','settings','notes'],ALIAS={roadmap:'path',revisit:'review',sync:'settings',mynotes:'notes',side:'path',sidetracks:'path'};
 const TIER={1:'core',2:'important',3:'optional'},FEEL_TXT={easy:'felt easy',effort:'took effort',help:'needed help'};
 const RUNGS=[{k:'hint',n:'Clue and hint',d:'What to look for'},{k:'approach',n:'Approach',d:'The plan, no code'},{k:'template',n:'Template',d:'The C++ pattern'},{k:'solutions',n:'Solutions',d:'Learn from one, then write it yourself'}];
 const $=id=>document.getElementById(id);
 let signingOut=false;
 const ls={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{if(signingOut)return;try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}}};
-const lc=s=>'https://leetcode.com/problems/'+s+'/';
+const lc=s=>{const e=ix[s];return e&&e.p.side&&e.p.url?e.p.url:'https://leetcode.com/problems/'+s+'/';};
+/* side tracks: platform name, badge and level wording (recommended / advanced) */
+const platOf=p=>p&&p.side?((ix[p.slug]&&ix[p.slug].t.platform)||'AtCoder'):'LeetCode';
+const platB=p=>p&&p.side?`<span class="plat">${esc(platOf(p))}</span>`:'';
+const lvTxt=p=>p.side?(p.level==='core'?'recommended':'advanced'):p.level;
+const lvCls=p=>p.side?(p.level==='core'?'core':'stretch'):p.level;
+let pathTrack=(()=>{try{return localStorage.getItem('dsa-step-ptrack')==='side'?'side':'main';}catch(e){return 'main';}})();
+const trackShort=t=>String(t.title||'').replace(/^AtCoder\s+/,'');
 const EXT='<svg class="ext" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const mmss=sec=>{sec=Math.max(0,Math.floor(sec));return Math.floor(sec/60)+':'+pad(sec%60);};
 const now=()=>new Date();
@@ -322,8 +329,8 @@ function renderHero(){
   if(key!==heroBandKey){heroBandKey=key;$('hzWrap').innerHTML=horizon('h','wide',gold);$('worldAnchor').classList.toggle('gold',gold);}
   fxWorld();
 }
-function topicLink(t,p){return `<a class="tl" href="#path" data-act="goto" data-id="${esc(t.id)}">Step ${t.step} · ${esc(shortTitle(t.title))}${p&&p.group?' › '+esc(p.group):''}</a>`;}
-function probMeta(p,extra,ctx){return `<div class="qm">${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${p.level}">${p.level}</span>${tgtMark(p)}${noteMark(p.slug)}${extra||''}${ctx?coChips(p,ctx,true):''}</div>`;}
+function topicLink(t,p){if(t.side)return `<a class="tl" href="#path" data-act="sidego">${esc(trackShort(t))}${p&&p.letter?' · '+esc(p.letter):''}</a>`;return `<a class="tl" href="#path" data-act="goto" data-id="${esc(t.id)}">Step ${t.step} · ${esc(shortTitle(t.title))}${p&&p.group?' › '+esc(p.group):''}</a>`;}
+function probMeta(p,extra,ctx){return `<div class="qm">${platB(p)}${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${lvCls(p)}">${lvTxt(p)}</span>${tgtMark(p)}${noteMark(p.slug)}${extra||''}${ctx?coChips(p,ctx,true):''}</div>`;}
 /* review rounds (SM-2-lite): pips for reps, then the current gap */
 const roundOf=r=>(r&&r.reps|0)+1;
 function rvBadge(r){const n=Math.min(4,r.reps|0);return `<span class="rvb2" aria-label="Round ${roundOf(r)}, gap ${r.ivl||1} day${(r.ivl||1)===1?'':'s'}">${[0,1,2,3].map(i=>`<i class="${i<n||r.mastered?'on':''}"></i>`).join('')}<span aria-hidden="true">~${r.ivl||1}d</span></span>`;}
@@ -363,6 +370,9 @@ function cardHTML(item,i){
     const other=two?gi.items.find(x=>x.slug!==s):null,otherDone=other&&other.done;
     const why=state.unlocked[t.id]?`<b>${esc(shortTitle(t.title))}</b> is already unlocked. This ${twist?'twist':'one'} completes its checkpoint.`:!two?`Pass this to unlock <b>${esc(shortTitle(t.title))}</b>.`:otherDone?`One left. Pass this and <b>${esc(shortTitle(t.title))}</b> is unlocked.`:`Two problems prove the pattern: a clean one and a twist. Pass both to unlock <b>${esc(shortTitle(t.title))}</b>.`;
     return `<article class="qc k-checkpoint${first}"><div class="qk"><span class="kl">${esc(lab)}${two?pipsHTML(gi.items):''}</span>${topicLink(t,p)}</div><h3 class="qt">${lcA(p)}</h3>${probMeta(p,'','q')}${twist&&t.twistNote?`<p class="twist"><b>Twist</b>${esc(t.twistNote)}</p>`:''}<p class="qd">${ready?`${why} No hints for the first ${Math.round(.6*F)} minutes. You’ve done the work for this.`:`Comes after the ones above. ${why}`}</p><div class="acts"><button class="btn pri" data-act="focus" data-slug="${s}" data-mode="checkpoint">Start checkpoint${two?' '+(i+1)+'/'+n:''}</button><button class="btn" data-act="mark" data-slug="${s}">Mark done</button></div></article>`;
+  }
+  if(item.kind==='side'){
+    return `<article class="qc k-side${first}"><div class="qk"><span class="kl">Side track · optional</span>${topicLink(t,p)}</div><h3 class="qt">${lcA(p)}</h3>${probMeta(p,'','q')}<p class="qd">Pure DP drill: ${esc(platOf(p))} ${esc(p.letter)} · ${esc(p.title)}. No story, one idea. It stays off your main path, but it earns XP.</p><div class="acts"><button class="btn pri" data-act="focus" data-slug="${s}" data-mode="new">Start focus</button><button class="btn" data-act="mark" data-slug="${s}">Mark done</button></div></article>`;
   }
   if(item.kind==='target'){
     const h=tgtHit(p),who=h&&h.names&&h.names.length?listAnd(h.names.slice(0,2)):'one of your targets';
@@ -431,6 +441,7 @@ function renderToday(){
   const off=h?1:0,boss=bossOf(topics,state,monday(d));
   if(boss&&!state.done[boss]&&!q.some(x=>x.slug===boss)){let at=q.findIndex(x=>x.kind==='more'||x.kind==='rest');if(at<0)at=q.length;q.splice(at,0,{kind:'boss',slug:boss});}
   const tp=pickTarget();if(tp&&!q.some(x=>x.slug===tp)&&(dayCounts(state)[ymd(d)]||0)>=state.settings.goal){let at=q.findIndex(x=>x.kind==='more'||x.kind==='rest');if(at<0)at=q.length;q.splice(at,0,{kind:'target',slug:tp});}
+  const sp=sidePick(topics,state,d);if(sp&&ix[sp]&&!state.done[sp]&&(dayCounts(state)[ymd(d)]||0)>=state.settings.goal){let at=q.findIndex(x=>x.kind==='more'||x.kind==='rest');if(at<0)at=q.length;q.splice(at,0,{kind:'side',slug:sp});}
   h+=q.map((it,i)=>(it.kind==='boss'?bossCard(it.slug,i+off):cardHTML(it,i+off))+(i===0?questsHTML('only-m'):'')).join('');
   if(!q.length)h+=`<div class="qc first"><p class="qd"><b>Every problem on the sheet is done.</b> Keep the habit alive with one mixed problem a day and your reviews.</p></div>`;
   $('queue').innerHTML=h;
@@ -448,12 +459,47 @@ function baseMatch(p,td){const r=state.reviews[p.slug];return filter==='core'?p.
 const browsing=()=>!!(coF||hotF);
 const extraMatch=p=>(!coF||hasCo(p,coF))&&(!hotF||p.hot);
 function rowHTML(t,p){
+  if(t.side)return sideRowHTML(t,p);
   const s=p.slug,td=today(),d=!!state.done[s],r=state.reviews[s],gs=gateOf(t),gi=gs.indexOf(s),cp=gi>=0,hs=tg.has('h:'+s),as=tg.has('a:'+s),ns=tg.has('n:'+s);
   let rv='';if(r)rv=r.mastered?'<span class="rvb m">mastered</span>':r.due<=td?'<span class="rvb due">review due</span>':`<span class="rvb">review in ${gap(td,r.due)}d</span>`;
   return `<li class="row${d?' done':''}${p.level==='stretch'?' str':''}" data-row="${s}"><label class="chk"><input type="checkbox" data-act="check" data-slug="${s}"${d?' checked':''} aria-label="Done: ${esc(p.title)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>`+
     `<div class="rb"><a class="rt" href="${lc(s)}" target="_blank" rel="noopener">${esc(p.title)}</a><div class="rm">${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${p.level}">${p.level}</span>${cp?`<span class="cpb">${gs.length>1?(gi===0?'checkpoint 1/2':'checkpoint 2/2 · twist'):'checkpoint'}</span>`:''}${tgtMark(p)}${noteMark(s)}${rv}${state.feel[s]?`<span class="fl">${FEEL_TXT[state.feel[s]]}</span>`:''}${coChips(p,'r',false)}</div>`+
     `<div class="rtg">${p.hint?`<button class="tg" data-act="tg" data-k="h" data-slug="${s}" aria-pressed="${hs}">hint</button>`:''}${p.approach?`<button class="tg" data-act="tg" data-k="a" data-slug="${s}" aria-pressed="${as}">approach</button>`:''}<button class="tg" data-act="tg" data-k="n" data-slug="${s}" aria-pressed="${ns}" aria-expanded="${ns}">notes</button>${d?'':`<button class="tg" data-act="focus" data-slug="${s}" data-mode="${cp?'checkpoint':'new'}">focus</button>`}</div>`+
     (hs?`<p class="hint">${esc(p.hint)}</p>`:'')+(as?`<p class="appr">${esc(p.approach)}</p>`:'')+(ns?(noteHidden(s)?nlockRowHTML(s):nedHTML(s,'p')):'')+'</div></li>';
+}
+/* ---------- side tracks (Path › Side tracks) ---------- */
+function sideRowHTML(t,p){
+  const s=p.slug,td=today(),d=!!state.done[s],r=state.reviews[s],hs=tg.has('h:'+s),as=tg.has('a:'+s),ns=tg.has('n:'+s);
+  let rv='';if(r)rv=r.mastered?'<span class="rvb m">mastered</span>':r.due<=td?'<span class="rvb due">review due</span>':`<span class="rvb">review in ${gap(td,r.due)}d</span>`;
+  const rel=(p.related||[]).filter(x=>ix[x]&&!ix[x].p.side);
+  return `<li class="row srow${d?' done':''}${p.level==='stretch'?' str':''}" data-row="${s}"><label class="chk"><input type="checkbox" data-act="check" data-slug="${s}"${d?' checked':''} aria-label="Done: ${esc((p.letter?p.letter+' · ':'')+p.title)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>`+
+    `<div class="rb"><a class="rt" href="${esc(lc(s))}" target="_blank" rel="noopener noreferrer">${p.letter?`<span class="ltr" aria-hidden="true">${esc(p.letter)}</span>`:''}${esc(p.title)}</a><div class="rm">${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${lvCls(p)}">${lvTxt(p)}</span>${noteMark(s)}${rv}${state.feel[s]?`<span class="fl">${FEEL_TXT[state.feel[s]]}</span>`:''}</div>`+
+    (rel.length?`<div class="rel"><span class="al">Related in your sheet:</span>${rel.map(x=>`<button class="relc" data-act="relgo" data-slug="${x}" title="Open it on the main path">${esc(ix[x].p.title)}</button>`).join('')}</div>`:'')+
+    `<div class="rtg">${p.hint?`<button class="tg" data-act="tg" data-k="h" data-slug="${s}" aria-pressed="${hs}">hint</button>`:''}${p.approach?`<button class="tg" data-act="tg" data-k="a" data-slug="${s}" aria-pressed="${as}">approach</button>`:''}<button class="tg" data-act="tg" data-k="n" data-slug="${s}" aria-pressed="${ns}" aria-expanded="${ns}">notes</button>${d?'':`<button class="tg" data-act="focus" data-slug="${s}" data-mode="new">focus</button>`}</div>`+
+    (hs?`<p class="hint">${esc(p.hint)}</p>`:'')+(as?`<p class="appr">${esc(p.approach)}</p>`:'')+(ns?(noteHidden(s)?nlockRowHTML(s):nedHTML(s,'p')):'')+'</div></li>';
+}
+function sideHTML(){
+  const ts=sideOf(topics);if(!ts.length)return '<div class="card"><p class="empty">No side tracks yet.</p></div>';
+  return ts.map(t=>{const pr=sideProgress(t,state),reached=sideReached(topics,state,t),gs=groupsOf(t.problems);
+    return `<article class="card strack" data-track="${esc(t.id)}"><div class="sth"><div><span class="plat">${esc(t.platform||'Side track')}</span><h3 class="ch">${esc(t.title)}</h3></div>${t.url?`<a class="btn sm ghost" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Contest page${EXT}</a>`:''}</div>`+
+      (t.intro?`<p class="lead">${esc(t.intro)}</p>`:'')+(t.when?`<p class="when"><b>When</b>${esc(t.when)}</p>`:'')+
+      `<div class="stp"><div><b data-cu="side:${esc(t.id)}" data-cu1>${pr.done}</b><span>of ${pr.total} solved</span></div><div><b>${pr.coreDone}/${pr.core}</b><span>recommended</span></div><div class="bar" data-bk="side:${esc(t.id)}"><i style="width:${pct(pr.done,pr.total)}%"></i></div></div>`+
+      (reached?'':`<p class="cd sopt">You haven’t reached the DP steps yet. Starting early is fine, it just may feel steep.</p>`)+
+      `<ul class="probs">${gs.map(g=>{const dn=g.items.filter(p=>state.done[p.slug]).length;return (g.name?`<li class="grp"><span>${esc(g.name)}</span><span>${dn}/${g.items.length}</span></li>`:'')+g.items.map(p=>sideRowHTML(t,p)).join('');}).join('')}</ul></article>`;}).join('')+
+    `<p class="credit">Side-track problems come from AtCoder’s <a href="https://atcoder.jp/contests/dp" target="_blank" rel="noopener noreferrer">Educational DP Contest</a>. Statements and editorials live on atcoder.jp. Side tracks never change your main path, but they earn XP and count for streaks and quests.</p>`;
+}
+function sideCardHTML(){
+  const ts=sideOf(topics);if(!ts.length)return '';
+  return `<div class="card"><h3 class="ch">Side tracks</h3><p class="cd">Optional drills outside the main path. They earn XP and count for your streak.</p><ul class="cl">${ts.map(t=>{const pr=sideProgress(t,state);return `<li><span><span class="plat">${esc(t.platform||'Side')}</span> ${esc(trackShort(t))}</span><span class="arrow"><b>${pr.done}</b> / ${pr.total}</span></li>`;}).join('')}</ul><div class="acts"><button class="btn sm" data-act="sidego">Open side tracks</button></div></div>`;
+}
+function openSide(){pathTrack='side';try{localStorage.setItem('dsa-step-ptrack','side');}catch(e){}if(location.hash==='#path')renderPath();else location.hash='path';}
+/* related chip: jump to that LeetCode problem on the main path and flash its row */
+function jumpToProblem(slug){
+  const e=ix[slug];if(!e||e.p.side)return;
+  pathTrack='main';try{localStorage.setItem('dsa-step-ptrack','main');}catch(x){}
+  filter='all';coF='';hotF=false;openId=e.t.id;scrollTarget=null;
+  const go=()=>{const row=document.querySelector('[data-row="'+CSS.escape(slug)+'"]');if(!row)return;row.scrollIntoView({block:'center'});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1600);const a=row.querySelector('.rt');if(a)a.focus({preventScroll:true});};
+  if(location.hash==='#path'){renderPath();requestAnimationFrame(go);}else{location.hash='path';setTimeout(go,60);}
 }
 function listHTML(t,list){
   const gs=groupsOf(list);
@@ -516,9 +562,14 @@ function layoutMap(){
 }
 let mapRO=null,mapW=0,roadDrawn=false;
 function renderPath(){
+  document.querySelectorAll('#v-path [data-act="ptrack"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===pathTrack)));
+  const sw=$('ptrackw');if(sw)sw.hidden=!sideOf(topics).length;
   document.querySelectorAll('#v-path .seg button[data-act="filter"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===filter)));
   document.querySelectorAll('#v-path [data-act="pmode"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===pathMode)));
   if(!loaded)return;
+  const sideMode=pathTrack==='side'&&sideOf(topics).length>0;$('v-path').classList.toggle('sidemode',sideMode);
+  if(sideMode){$('v-path').classList.remove('mapmode');const ts=sideOf(topics);let dn=0,n=0;for(const t of ts){const pr=sideProgress(t,state);dn+=pr.done;n+=pr.total;}
+    $('pathsum').textContent=`${dn} of ${n} side-track problems · optional, separate from your path.`;$('pathbar').innerHTML=`<i style="width:${pct(dn,n)}%"></i>`;$('fsum').textContent='';$('plist').innerHTML=sideHTML();return;}
   fillCompanies();$('cof').value=coF;document.querySelector('[data-act="hotf"]').setAttribute('aria-pressed',String(hotF));
   const cs=coreStats(),un=Object.keys(state.unlocked).filter(k=>byId[k]).length,cur=currentTopic(topics,state),cid=cur?cur.id:null,td=today();
   $('pathsum').textContent=`${cs.done} of ${cs.total} core problems · ${un} of ${topics.length} patterns unlocked.`;
@@ -548,10 +599,10 @@ function renderReview(){
   const mastered=keys.filter(k=>state.reviews[k].mastered).length,rot=keys.length-mastered,doneToday=reviewsDoneOn(state,td);
   let h=`<div class="card"><h3 class="ch">Due today</h3><p class="cd">${due.length?`Your cap is ${cap} a day${doneToday?` (${doneToday} done today)`:''}. Up to 2 show on Today, oldest first.`:doneToday?`That’s today’s reviews done (${doneToday}). Nice.`:'Nothing due. New problems get the stage today.'}</p>`;
   const ntg=k=>`<button class="tg" data-act="tg" data-k="n" data-slug="${k}" aria-pressed="${tg.has('n:'+k)}" aria-expanded="${tg.has('n:'+k)}">notes</button>`,ned=k=>tg.has('n:'+k)?`<div class="rnotes">${noteHidden(k)?nlockRowHTML(k):nedHTML(k,'r')}</div>`:'';
-  if(due.length)h+=`<ul class="rlist">${due.map(k=>{const {t,p}=ix[k],r=state.reviews[k];return `<li class="ri" data-ri="${k}"><div><a href="${lc(k)}" target="_blank" rel="noopener">${esc(p.title)}</a><small>${rvBadge(r)}${esc(shortTitle(t.title))} · due ${r.due===td?'today':fmtDay(r.due)} ${noteMark(k)}</small></div><div class="riacts">${ntg(k)}<button class="btn sm" data-act="focus" data-slug="${k}" data-mode="review">Review</button></div>${ned(k)}</li>`;}).join('')}</ul>`;
+  if(due.length)h+=`<ul class="rlist">${due.map(k=>{const {t,p}=ix[k],r=state.reviews[k];return `<li class="ri" data-ri="${k}"><div><a href="${esc(lc(k))}" target="_blank" rel="noopener${p.side?' noreferrer':''}">${esc(p.title)}</a><small>${rvBadge(r)}${p.side?platB(p)+esc(trackShort(t))+(p.letter?' · '+esc(p.letter):''):esc(shortTitle(t.title))} · due ${r.due===td?'today':fmtDay(r.due)} ${noteMark(k)}</small></div><div class="riacts">${ntg(k)}<button class="btn sm" data-act="focus" data-slug="${k}" data-mode="review">Review</button></div>${ned(k)}</li>`;}).join('')}</ul>`;
   if(D.overdue>0)h+=`<div class="rvmore"><span><b>${D.overdue} more waiting</b> beyond today’s cap. No pile-up needed.</span><button class="btn sm cy" data-act="spread">Spread them out</button></div>`;
   h+='</div><div class="card"><h3 class="ch">Coming up</h3><p class="cd">The next 7 days.</p>';
-  if(up.length){let last='';h+='<div>';for(const x of up){const k=x.slug,r=state.reviews[k];if(!r)continue;if(x.due!==last){last=x.due;const g=gap(td,x.due);h+=`<p class="daygrp">${g===1?'Tomorrow':fmtDay(x.due,{weekday:'long',day:'numeric',month:'short'})}</p>`;}h+=`<div class="ri" data-ri="${k}"><div><a href="${lc(k)}" target="_blank" rel="noopener">${esc(ix[k].p.title)}</a><small>${rvBadge(r)}${esc(shortTitle(ix[k].t.title))} ${noteMark(k)}</small></div><div class="riacts">${ntg(k)}</div>${ned(k)}</div>`;}h+='</div>';}
+  if(up.length){let last='';h+='<div>';for(const x of up){const k=x.slug,r=state.reviews[k];if(!r)continue;if(x.due!==last){last=x.due;const g=gap(td,x.due);h+=`<p class="daygrp">${g===1?'Tomorrow':fmtDay(x.due,{weekday:'long',day:'numeric',month:'short'})}</p>`;}h+=`<div class="ri" data-ri="${k}"><div><a href="${esc(lc(k))}" target="_blank" rel="noopener${ix[k].p.side?' noreferrer':''}">${esc(ix[k].p.title)}</a><small>${rvBadge(r)}${ix[k].p.side?platB(ix[k].p)+esc(trackShort(ix[k].t))+(ix[k].p.letter?' · '+esc(ix[k].p.letter):''):esc(shortTitle(ix[k].t.title))} ${noteMark(k)}</small></div><div class="riacts">${ntg(k)}</div>${ned(k)}</div>`;}h+='</div>';}
   else h+='<p class="empty">Nothing in the next week.</p>';
   h+=`<div class="statrow"><div><b data-cu="rvrot" data-cu1>${rot}</b><span>in rotation${later?` (${later} later)`:''}</span></div><div><b data-cu="rvm" data-cu1>${mastered}</b><span>mastered</span></div></div></div>`;
   $('rvbody').innerHTML=h;
@@ -607,27 +658,28 @@ function tplNote(sl,ctx){
 }
 /* ---------- My notes (#notes) ---------- */
 function noteEntries(){return Object.keys(state.notes).filter(sl=>ix[sl]&&state.notes[sl]).map(sl=>({s:sl,t:ix[sl].t,p:ix[sl].p,text:state.notes[sl],mod:modOf(state,'notes',sl)}));}
-const pathRank=e=>e.t.step*1000+e.t.problems.indexOf(e.p);
+const pathRank=e=>(e.t.side?1e6+sideOf(topics).indexOf(e.t)*1000:e.t.step*1000)+e.t.problems.indexOf(e.p);
+const topicHead=t=>t.side?'Side track · '+t.title:'Step '+t.step+' · '+t.title;
 function notesMarkdown(list){
   const by=new Map();for(const e of list.slice().sort((x,y)=>pathRank(x)-pathRank(y))){if(!by.has(e.t))by.set(e.t,[]);by.get(e.t).push(e);}
   let out=`# My DSA notes\n\n_${list.length} note${list.length===1?'':'s'} · exported ${today()} from DSA Step by Step_\n`;
-  for(const [t,es] of by){out+=`\n## Step ${t.step} · ${t.title}\n`;for(const e of es)out+='\n'+noteMd(e);}
+  for(const [t,es] of by){out+=`\n## ${topicHead(t)}\n`;for(const e of es)out+='\n'+noteMd(e);}
   return out;
 }
-function noteMd(e,withTopic){return `### [${e.p.title}](${lc(e.s)})\n\n_${withTopic?'Step '+e.t.step+' · '+e.t.title+' · ':''}${e.p.diff}${e.p.group?' · '+e.p.group:''}${e.mod?' · edited '+ymd(new Date(e.mod)):''}_\n\n${e.text.trim()}\n`;}
+function noteMd(e,withTopic){return `### [${e.p.title}](${lc(e.s)})\n\n_${withTopic?topicHead(e.t)+' · ':''}${e.p.diff}${e.p.group?' · '+e.p.group:''}${e.mod?' · edited '+ymd(new Date(e.mod)):''}_\n\n${e.text.trim()}\n`;}
 let nfKey='';
 function fillNoteFilter(all){
   const key=all.map(e=>e.t.id).sort().join(',');if(key===nfKey)return;nfKey=key;
   const used=new Set(all.map(e=>e.t.id)),sel=$('nf'),cur=nFilter;
-  sel.innerHTML='<option value="">All topics</option>'+groups.map(g=>{const ts=g.topics.filter(t=>used.has(t.id));if(!ts.length)return '';return `<optgroup label="${esc(g.name||'More')}"><option value="p:${esc(g.name)}">All of ${esc(g.name||'More')}</option>${ts.map(t=>`<option value="t:${esc(t.id)}">Step ${t.step} · ${esc(shortTitle(t.title))}</option>`).join('')}</optgroup>`;}).join('');
+  sel.innerHTML='<option value="">All topics</option>'+groups.map(g=>{const ts=g.topics.filter(t=>used.has(t.id));if(!ts.length)return '';return `<optgroup label="${esc(g.name||'More')}"><option value="p:${esc(g.name)}">All of ${esc(g.name||'More')}</option>${ts.map(t=>`<option value="t:${esc(t.id)}">Step ${t.step} · ${esc(shortTitle(t.title))}</option>`).join('')}</optgroup>`;}).join('')+(()=>{const ss=sideOf(topics).filter(t=>used.has(t.id));return ss.length?`<optgroup label="Side tracks">${ss.map(t=>`<option value="t:${esc(t.id)}">${esc(trackShort(t))}</option>`).join('')}</optgroup>`:'';})();
   sel.value=cur;if(sel.value!==cur){nFilter='';sel.value='';}
 }
 function noteCardHTML(e){
   const {s:sl,t,p,text,mod}=e,ed=nEditing.has(sl),ex=nExpanded.has(sl);
   return `<article class="ncard" data-nslug="${sl}"><div class="nch"><button class="ntitle" data-act="nopen" data-slug="${sl}" title="Open in focus mode">${esc(p.title)}</button>${pill(p)}</div>`+
-    `<p class="nmeta">Step ${t.step} · ${esc(shortTitle(t.title))}${p.group?' › '+esc(p.group):''} · <time${mod?` datetime="${new Date(mod).toISOString()}"`:''}>edited ${esc(relTime(mod))}</time></p>`+
+    `<p class="nmeta">${t.side?platB(p)+esc(trackShort(t))+(p.letter?' · '+esc(p.letter):''):'Step '+t.step+' · '+esc(shortTitle(t.title))}${p.group?' › '+esc(p.group):''} · <time${mod?` datetime="${new Date(mod).toISOString()}"`:''}>edited ${esc(relTime(mod))}</time></p>`+
     (noteHidden(sl)?nlockRowHTML(sl):ed?nedHTML(sl,'n'):`<div class="md nbody${ex?'':' clip'}">${mdRender(text)}</div><button class="nmore" data-act="nmore" data-slug="${sl}" hidden>${ex?'Show less':'Show more'}</button>`)+
-    `<div class="nacts">${noteHidden(sl)?'':`<button class="btn sm" data-act="nedit" data-slug="${sl}">${ed?'Done':'Edit'}</button><button class="btn sm ghost" data-act="ncopy" data-slug="${sl}">Copy as Markdown</button>`}<a class="btn sm ghost" href="${lc(sl)}" target="_blank" rel="noopener noreferrer">LeetCode${EXT}</a></div></article>`;
+    `<div class="nacts">${noteHidden(sl)?'':`<button class="btn sm" data-act="nedit" data-slug="${sl}">${ed?'Done':'Edit'}</button><button class="btn sm ghost" data-act="ncopy" data-slug="${sl}">Copy as Markdown</button>`}<a class="btn sm ghost" href="${esc(lc(sl))}" target="_blank" rel="noopener noreferrer">${esc(platOf(p))}${EXT}</a></div></article>`;
 }
 function renderNotes(){
   if(!loaded)return;
@@ -695,6 +747,7 @@ function renderProgress(){
   h+=`<div class="card"><h3 class="ch">Confidence, before → after</h3><p class="cd">How sure you felt starting a topic, and after its checkpoint.</p>${cl.length?`<ul class="cl">${cl.map(t=>{const c=state.conf[t.id];return `<li><span>${esc(shortTitle(t.title))}</span><span class="arrow">${c.before||'?'} → ${c.after?`<b>${c.after}</b>`:'…'}</span></li>`;}).join('')}</ul>`:'<p class="empty">You’ll rate your confidence when you start each topic. Watch these numbers climb.</p>'}</div>`;
   h+=weakHTML();
   h+=notesCardHTML();
+  h+=sideCardHTML();
   h+=wardrobeHTML();
   h+=achHTML();
   const weeks=Object.keys(W.counts).sort().slice(-8),mx=Math.max(1,...weeks.map(k=>Math.max(W.counts[k],W.targets[k])));
@@ -738,7 +791,7 @@ function renderSettings(){
 function renderChrome(){
   const d=now(),si=streakInfo(state,d),due=loaded?dueNow(ymd(d)).today.length:0;
   $('chipStreak').innerHTML=`${FLAME}<b data-cu="chip">${si.streak}</b><span>day streak</span>`;$('chipStreak').title=si.streak+' day streak';
-  const lv=levelOf(L().total);$('lvChip').innerHTML=`<span class="sr">Level </span><span class="lvn" data-cu="lv">${lv.level}</span><span class="sr"> · </span><span class="lvt">${esc(lv.title)}</span><span class="lvbar" data-bk="lv" aria-hidden="true"><i style="width:${pct(lv.into,lv.need)}%"></i></span>`;$('lvChip').setAttribute('aria-label',`Level ${lv.level}, ${lv.title}. ${lv.need-lv.into} XP to the next level.`);
+  const lv=levelOf(L().total);$('lvChip').innerHTML=`<span class="sr">Level </span><span class="lvn" data-cu="lv">${lv.level}</span><span class="sr"> · </span><span class="lvt">${esc(lv.title)}</span><span class="lvbar" data-bk="lv" aria-hidden="true"><i style="width:${pct(lv.into,lv.need)}%"></i></span>`;$('lvChip').setAttribute('aria-label',`Level ${lv.level}, ${lv.title}. ${lv.need-lv.into} XP to the next level.`);$('lvChip').style.setProperty('--xp',pct(lv.into,lv.need)+'%');
   document.querySelectorAll('[data-badge]').forEach(b=>{b.hidden=!due;b.textContent=due?String(due):'';});
   document.querySelectorAll('[data-v]').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   if(document.documentElement.dataset.theme!==state.settings.theme){document.documentElement.dataset.theme=state.settings.theme;heroBandKey='';const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=state.settings.theme==='light'?'#f6f4fa':state.settings.theme==='focus'?'#111114':'#0e0a14';fxAttach();}
@@ -756,6 +809,7 @@ function renderAll(){const f=focusKey(),ae=document.activeElement,keepNote=ae&&a
 const viewOf=()=>{let h=location.hash.slice(1);if(ALIAS[h])h=ALIAS[h];return VIEWS.includes(h)?h:'today';};
 function route(){
   const prev=view;
+  {const h=location.hash.slice(1);if(h==='side'||h==='sidetracks'){pathTrack='side';try{localStorage.setItem('dsa-step-ptrack','side');}catch(x){}}}
   view=viewOf();
   for(const x of VIEWS)$('v-'+x).hidden=x!==view;
   document.title=(view==='today'?'':view[0].toUpperCase()+view.slice(1)+' · ')+'DSA Step by Step';
@@ -831,7 +885,8 @@ function rungOpen(i){if(!session)return false;const R=RUNGS[i];if(session.un[R.k
 function rungBody(k,t,p){
   if(k==='hint')return (t.spot?`<p><b style="color:var(--orange);font-weight:500">Spot it when</b> ${esc(t.spot)}</p>`:'')+(p.hint?`<p>${esc(p.hint)}</p>`:'<p>No hint written for this one. Re-read the clue, then try a tiny example by hand.</p>');
   if(k==='approach')return p.approach?`<p>${esc(p.approach)}</p>`:`<p>No approach written for this one yet.${p.hint?' The hint above is the key idea.':''} Try the template next.</p>`;
-  if(k==='template')return t.template?`<div class="codehd"><span>// ${esc(t.title)}</span><button class="btn sm" data-act="copy" data-id="${esc(t.id)}">Copy</button></div><pre><code>${esc(t.template)}</code></pre>`:'<p>No template for this topic.</p>';
+  if(k==='template')return t.template?(t.side&&t.templateNote?`<p class="cd">${esc(t.templateNote)}</p>`:'')+`<div class="codehd"><span>// ${esc(t.title)}</span><button class="btn sm" data-act="copy" data-id="${esc(t.id)}">Copy</button></div><pre><code>${esc(t.template)}</code></pre>`:'<p>No template for this topic.</p>';
+  if(p.side)return `<p>Read the editorial, close it, then write it yourself from memory. That still counts as learning, and it comes back for review so it sticks.</p><p class="cd">AtCoder’s official editorial is in Japanese/English, and community write-ups are linked from that page.</p><a class="btn" href="${esc(t.editorial||t.url||lc(p.slug))}" target="_blank" rel="noopener noreferrer">Open the AtCoder editorial${EXT}</a>`;
   return `<p>Read one solution, close it, then write it yourself from memory. That still counts as learning, and it comes back for review so it sticks.</p><a class="btn" href="${lc(p.slug)}solutions/" target="_blank" rel="noopener">See solutions on LeetCode${EXT}</a>`;
 }
 function ladderHTML(){
@@ -879,7 +934,7 @@ function renderFocus(){
   if(!session||!ix[session.slug]){$('focus').hidden=true;return;}
   const {t,p}=ix[session.slug],F=state.settings.focusMins,kind=session.mode==='review'?'Review':session.mode==='checkpoint'?'Checkpoint':'Focus';
   $('focus').innerHTML=horizon('f')+`<div class="fin"><div class="fbar"><button class="btn ghost sm" data-act="fclose" aria-label="Back to the app, keep the timer running">← Back</button><span class="fk">${kind} · ${esc(shortTitle(t.title))}${p.group?' › '+esc(p.group):''}</span><button class="btn ghost sm" data-act="fstop">Stop</button></div>`+
-    `<div class="fhead"><h2 id="fTitle" tabindex="-1">${esc(p.title)}</h2>${probMeta(p)}${p.companies.length?`<p class="asked">${esc(askedLine(p.companies))}</p>`:''}${coChips(p,'f',false)}<a class="btn" href="${lc(p.slug)}" target="_blank" rel="noopener">Open on LeetCode${EXT}</a></div>`+
+    `<div class="fhead"><h2 id="fTitle" tabindex="-1">${esc(p.title)}</h2>${probMeta(p)}${p.companies.length?`<p class="asked">${esc(askedLine(p.companies))}</p>`:''}${coChips(p,'f',false)}<a class="btn" href="${esc(lc(p.slug))}" target="_blank" rel="noopener${p.side?' noreferrer':''}">Open on ${esc(platOf(p))}${EXT}</a></div>`+
     `<div class="timer">${timerSVG()}<div class="tc"><b id="fClock">0:00</b><span id="fSub">of ${F}:00 time box</span></div></div><div class="fduck"><div class="duckslot" id="fDuckSlot"></div><p class="fmsg nudge" id="fMsg"></p></div>`+
     `<ol class="ladder" id="ladder" aria-label="Stuck ladder"></ol>`+
     `<div class="fnotes" id="fNotes"><p class="fnl">Your notes for this problem${noteHidden(p.slug)?'':` <a href="#notes" data-act="nfocus" data-slug="${p.slug}">all notes</a>`}</p>${noteHidden(p.slug)?nlockFocusHTML():nedHTML(p.slug,'f')}</div>`+
@@ -1074,7 +1129,7 @@ document.addEventListener('click',e=>{
     case 'cos':{const k=b.dataset.k;if(!/^c:[qr]:[a-z0-9-]+$/.test(k))break;if(tg.has(k))tg.delete(k);else tg.add(k);if(view==='path'){const li=b.closest('[data-row]');if(li){li.outerHTML=rowHTML(ix[s].t,ix[s].p);}}else renderToday();refocus({act:'cos',k:'k',v:k});break;}
     case 'topic':{if(!byId[id])break;setOpen(id);refocus({act:'topic',k:'id',v:id});const el=openId&&document.querySelector('.th[data-id="'+CSS.escape(id)+'"]');if(el&&el.getBoundingClientRect().top<70)el.scrollIntoView({block:'start'});break;}
     case 'goto':e.preventDefault();if(byId[id]&&openId!==id){openId=id;}scrollTarget=id;if(location.hash==='#path'){renderPath();scrollToTopic();}else location.hash='path';break;
-    case 'copy':{const t=byId[id];if(t)clip(t.template,b,'Copy');break;}
+    case 'copy':{const t=byId[id]||sideOf(topics).find(x=>x.id===id);if(t)clip(t.template,b,'Copy');break;}
     case 'ntab':{const k=b.dataset.k==='preview'?'preview':'write';flushNotes();setNedMode(s,b.dataset.ctx,k);break;}
     case 'nfmt':fmtNote(s,b.dataset.ctx,b.dataset.k);break;
     case 'ntpl':tplNote(s,b.dataset.ctx);break;
@@ -1090,6 +1145,9 @@ document.addEventListener('click',e=>{
     case 'sheetclose':closeSheet();if(pendingSnap){const b0=pendingSnap;pendingSnap=null;rewards(b0,null);}break;
     case 'lvclose':$('lvup').hidden=true;break;
     case 'sound':ls.set('dsa-step-sound',soundOn()?'':'1');renderSettings();if(soundOn())blip('solve');break;
+    case 'ptrack':pathTrack=b.dataset.m==='side'?'side':'main';try{localStorage.setItem('dsa-step-ptrack',pathTrack);}catch(x){}renderPath();refocus({act:'ptrack',k:'',v:''});break;
+    case 'sidego':e.preventDefault();openSide();break;
+    case 'relgo':jumpToProblem(s);break;
     case 'pmode':pathMode=b.dataset.m==='list'?'list':'map';ls.set('dsa-step-pathmode',pathMode);renderPath();refocus({act:'pmode',k:'',v:''});break;
     case 'node':{if(!byId[id])break;openId=openId===id?null:id;renderPath();refocus({act:'node',k:'id',v:id});if(openId){const el=document.getElementById('panel-'+id);if(el){appear(el,-6);el.scrollIntoView({block:'nearest',behavior:reduced()?'auto':'smooth'});}}break;}
     case 'rh':{const k=b.dataset.k,cur=state.settings[k];commit(()=>{setSetting(state,k,cur+(+b.dataset.d));},null);break;}
@@ -1518,6 +1576,7 @@ function runCmd(line){
   const td=today(),led=L(),lv=levelOf(led.total),si=streakInfo(state,now());
   switch(cmd){
     case 'help':tprint(COMMANDS.concat([['notes','notes [query]: search your notes']]).map(c=>`<span class="c">${c[0].padEnd(9,' ')}</span> ${esc(c[1])}`).join('\n'));break;
+    case 'side':closeTerm();openSide();break;
     case 'today':go('today');break;case 'review':go('review');break;case 'path':go('path');break;case 'progress':go('progress');break;
     case 'next':{if(!loaded){tprint('the sheet is still on its way…','d');break;}const q=buildQueue(topics,state,now()).find(x=>x.slug&&x.kind!=='rest');if(!q){tprint('nothing left in the queue. legend.','g');break;}closeTerm();startFocus(q.slug,q.kind==='review'?'review':q.kind==='checkpoint'?'checkpoint':'new');break;}
     case 'streak':tprint(`streak: <span class="y">${si.streak}</span> day${si.streak===1?'':'s'} · best ${si.best} · freezes ${si.freezes}${si.today?' · today counted ✓':' · one problem today keeps it'}`);break;
@@ -1580,7 +1639,7 @@ if('serviceWorker' in navigator&&(!navigator.webdriver||qs.has('sw'))&&(location
 route();renderSync();
 if(sync.token)fullSync();
 fetch('curriculum.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(d=>{
-  topics=normTopics(d);ix=indexOf(topics);byId={};for(const t of topics)byId[t.id]=t;groups=groupPhases(topics);loaded=true;if(sync.mdStale&&sync.token)schedulePush();
+  topics=normTopics(d);ix=fullIndex(topics);byId={};for(const t of topics)byId[t.id]=t;groups=groupPhases(topics);loaded=true;if(sync.mdStale&&sync.token)schedulePush();
   if(session&&!ix[session.slug]){session=null;saveSession();}
   const cur=currentTopic(topics,state);openId=pathMode==='map'?null:cur?cur.id:topics[0]?topics[0].id:null;
   if(cur&&!cur.problems.some(p=>state.done[p.slug]))learnOpen.add(cur.id);

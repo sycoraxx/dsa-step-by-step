@@ -27,6 +27,9 @@ A DSA coach for people who don't love DSA. Synthwave look, 505 LeetCode problems
 - **Company tags:** "Asked at" chips with recency, "hot 2026" badges, a company filter, and up to
   3 pinned target companies plus an interview-date countdown on Today.
 - **Markdown notes on every problem,** with a "My notes" page (search, filters, export to .md).
+- **Side track: AtCoder Educational DP Contest** (26 problems, A–Z), kept separate from the main path:
+  recommended A–L for DP intuition, M–Z as optional contest-level practice, each linked to the
+  LeetCode problems in the main sheet that use the same idea.
 - **Extras:** a command palette (`/`), a Help (`?`) panel, four themes (Sunset, Midnight, low-glare
   Focus, Light), battery saver for the 3D effects, installable on your home screen, and works offline
   after the first visit.

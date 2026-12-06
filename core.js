@@ -284,13 +284,47 @@ function spreadOverdue(s,today,perDay,ms){
   return {moved:changes.length,until:changes.length?changes[changes.length-1].to:null,changes};
 }
 function indexOf(topics){const ix={};for(const t of topics)for(const p of t.problems)ix[p.slug]={t,p};return ix;}
+/* ---- side tracks (e.g. AtCoder's Educational DP Contest): first-class problems for state, XP, streaks, quests, notes
+   and reviews, but never part of the main path (queue, gates, zones, totals, pace, interview plan, topic unlocks). ---- */
+const SIDE_URL=/^https:\/\/atcoder\.jp\/[A-Za-z0-9_\-\/.]*$/;
+function normSide(d,main){
+  const mainSlugs=new Set(),ids=new Set(),seen=new Set();for(const t of main||[]){ids.add(t.id);for(const p of t.problems)mainSlugs.add(p.slug);}
+  const dp1=(main||[]).find(t=>t.id==='dp-1d');
+  return (Array.isArray(d&&d.sidetracks)?d.sidetracks:[]).filter(isObj).map((t,i)=>{
+    let id=String(t.id||'').replace(/[^A-Za-z0-9_.-]/g,'-').slice(0,70);if(!id||BADKEY.has(id))id='side'+i;if(ids.has(id))id='side-'+i+'-'+id;ids.add(id);
+    const url=typeof t.url==='string'&&SIDE_URL.test(t.url)?t.url:'',m=/^https:\/\/atcoder\.jp\/contests\/([a-z0-9_-]+)\/?$/.exec(url);
+    const problems=(Array.isArray(t.problems)?t.problems:[]).filter(p=>isObj(p)&&typeof p.id==='string'&&SLUG.test(p.id)&&!BADKEY.has(p.id)&&!mainSlugs.has(p.id)&&!seen.has(p.id)&&typeof p.url==='string'&&SIDE_URL.test(p.url)&&seen.add(p.id)).map(p=>({
+      slug:p.id,letter:String(p.letter||'').replace(/[^A-Za-z0-9]/g,'').slice(0,3),title:String(p.title||p.id),url:p.url,
+      diff:['Easy','Medium','Hard'].includes(p.diff)?p.diff:'',level:['core','extra','stretch'].includes(p.level)?p.level:'extra',
+      hint:String(p.hint||''),approach:String(p.approach||''),group:String(p.group||'').trim().slice(0,60),
+      related:(Array.isArray(p.related)?p.related:[]).filter(x=>typeof x==='string'&&mainSlugs.has(x)).slice(0,3),companies:[],hot:false,side:true,track:id}));
+    const own=typeof t.template==='string'&&t.template.trim()?t.template:'';
+    return {id,side:true,title:String(t.title||'Side track'),platform:String(t.platform||'').slice(0,30),url,editorial:m?'https://atcoder.jp/contests/'+m[1]+'/editorial':'',
+      intro:String(t.intro||''),when:String(t.when||''),afterStep:Number.isFinite(+t.afterStep)?+t.afterStep:Infinity,
+      template:own||(dp1?dp1.template:''),templateNote:own?'':(dp1&&dp1.template?'From DP 1 on the main path: the same recursion → memo → table idea.':''),
+      step:null,phase:'',tier:0,weeks:'',why:'',mindset:'',learn:[],spot:'',walkthrough:null,checkpoint:'',checkpoint2:'',twistNote:'',problems};
+  }).filter(t=>t.problems.length);
+}
+const sideOf=topics=>topics&&Array.isArray(topics.side)?topics.side:[];
+/* main index plus side-track problems ({t: the track, p}) — for lookups, XP and state; main-path maths keep indexOf() */
+function fullIndex(topics){const ix=indexOf(topics);for(const t of sideOf(topics))for(const p of t.problems)if(!ix[p.slug])ix[p.slug]={t,p};return ix;}
+function sideProgress(t,s){let done=0,core=0,coreDone=0;for(const p of t.problems){const d=!!s.done[p.slug];if(d)done++;if(p.level==='core'){core++;if(d)coreDone++;}}return {done,total:t.problems.length,core,coreDone};}
+function sideReached(topics,s,t){if(s.unlocked['dp-1d'])return true;const cur=currentTopic(topics,s);return !cur||cur.step>=t.afterStep;}
+/* Today's optional side-track drill: the next unsolved recommended (core) problem of a reached track; one per day */
+function sidePick(topics,s,now){
+  const today=ymd(now);
+  for(const t of sideOf(topics)){if(!sideReached(topics,s,t)||t.problems.some(p=>s.done[p.slug]===today))continue;const p=t.problems.find(x=>x.level==='core'&&!s.done[x.slug]);if(p)return p.slug;}
+  return null;
+}
 function checkpointOf(t){
+  if(t.side)return null;
   if(t.checkpoint){const p=t.problems.find(x=>x.slug===t.checkpoint);if(p&&p.level==='core')return p.slug;}
   const core=t.problems.filter(p=>p.level==='core'),c=core.length?core:t.problems;
   return c.length?c[c.length-1].slug:null;
 }
 /* ---- two-problem gate: the canonical checkpoint, then a "twist" (checkpoint2) when the data has one ---- */
 function gateOf(t){
+  if(t.side)return [];
   const cp=checkpointOf(t),out=cp?[cp]:[],c2=t.checkpoint2;
   if(c2&&c2!==cp&&t.problems.some(p=>p.slug===c2)&&!(t.walkthrough&&t.walkthrough.slug===c2))out.push(c2);
   return out;
@@ -376,7 +410,7 @@ function setRhythm(st,k,v){
 function normTopics(d){
   const seen=new Set(),ids=new Set();
   const uid=(v,i)=>{let id=String(v||'').replace(/[^A-Za-z0-9_.-]/g,'-').slice(0,70);if(!id||BADKEY.has(id))id='t'+i;if(ids.has(id))id+='-'+i;ids.add(id);return id;};
-  return (Array.isArray(d&&d.topics)?d.topics:[]).filter(isObj).map((t,i)=>{
+  const out=(Array.isArray(d&&d.topics)?d.topics:[]).filter(isObj).map((t,i)=>{
     const problems=(Array.isArray(t.problems)?t.problems:[]).filter(p=>isObj(p)&&typeof p.slug==='string'&&SLUG.test(p.slug)&&!seen.has(p.slug)&&seen.add(p.slug)).map(p=>({
       slug:p.slug,title:String(p.title||p.slug),diff:['Easy','Medium','Hard'].includes(p.diff)?p.diff:'',level:['core','extra','stretch'].includes(p.level)?p.level:'extra',hint:String(p.hint||''),approach:String(p.approach||''),group:String(p.group||'').trim().slice(0,60),companies:normCo(p.companies),hot:p.hot===true}));
     const w=t.walkthrough,wOk=isObj(w)&&typeof w.slug==='string'&&problems.some(p=>p.slug===w.slug)&&Array.isArray(w.steps)&&w.steps.length>0;
@@ -385,6 +419,8 @@ function normTopics(d){
       walkthrough:wOk?{slug:w.slug,steps:w.steps.slice(0,6).map(String)}:null,checkpoint:typeof t.checkpoint==='string'?t.checkpoint:'',
       checkpoint2:typeof t.checkpoint2==='string'&&SLUG.test(t.checkpoint2)?t.checkpoint2:'',twistNote:String(t.twistNote||'').slice(0,200),problems};
   }).sort((a,b)=>a.step-b.step);
+  out.side=normSide(d,out);
+  return out;
 }
 function groupPhases(topics){const m=new Map();for(const t of topics){if(!m.has(t.phase))m.set(t.phase,{name:t.phase,topics:[],min:t.step});const g=m.get(t.phase);g.topics.push(t);g.min=Math.min(g.min,t.step);}return [...m.values()].sort((a,b)=>a.min-b.min);}
 
@@ -506,7 +542,7 @@ function questsFor(topics,s,d){
   return pick.map(q=>q.id);
 }
 function questDone(topics,s,d,id){
-  const ix=indexOf(topics),solved=Object.keys(s.done).filter(k=>s.done[k]===d&&ix[k]),c=dayCounts(s)[d]||0;
+  const ix=fullIndex(topics),solved=Object.keys(s.done).filter(k=>s.done[k]===d&&ix[k]),c=dayCounts(s)[d]||0;
   switch(id){
     case 'solve1':return solved.length>=1;
     case 'two':return c>=2;
@@ -531,7 +567,7 @@ function bossOf(topics,s,mon){
 }
 const chestXP=(c,d)=>(c[addDays(d,-1)]||0)>0?56:40;
 function ledger(topics,s,now){
-  const ix=indexOf(topics),order={};let i=0;for(const t of topics)for(const p of t.problems)order[p.slug]=i++;
+  const ix=fullIndex(topics),order={};let i=0;for(const t of topics)for(const p of t.problems)order[p.slug]=i++;for(const t of sideOf(topics))for(const p of t.problems)order[p.slug]=i++;
   const ev=[],byDay={},add=(d,xp,kind,extra)=>{xp=Math.round(xp);if(xp<=0)return;ev.push(Object.assign({d,xp,kind},extra||{}));byDay[d]=(byDay[d]||0)+xp;};
   const days={};
   for(const k of Object.keys(s.done)){if(!ix[k])continue;const d=s.done[k];(days[d]=days[d]||{solves:[],revs:[]}).solves.push(k);}
@@ -594,7 +630,7 @@ const ACH=[
  ['cheat','Cheat Code','A secret. Old-school gamers know it.','bolt',x=>x.konami,true]
 ].map(a=>({id:a[0],name:a[1],desc:a[2],icon:a[3],test:a[4],secret:!!a[5]}));
 function achStats(topics,s,now,led){
-  const ix=indexOf(topics),solved=Object.keys(s.done).filter(k=>ix[k]),c=dayCounts(s),W=weekly(s,now),si=streakInfo(s,now);
+  const ix=fullIndex(topics),mix=indexOf(topics),solved=Object.keys(s.done).filter(k=>ix[k]),c=dayCounts(s),W=weekly(s,now),si=streakInfo(s,now);
   const unlIds=Object.keys(s.unlocked).filter(id=>topics.some(t=>t.id===id)),u=new Set(unlIds);
   const phaseAll=name=>{const ts=topics.filter(t=>t.phase===name);return ts.length>0&&ts.every(t=>u.has(t.id));};
   const st0=topics.find(t=>t.step===0);let passes=0,mastered=0;for(const k of Object.keys(s.reviews)){passes+=passesOf(s.reviews[k]);if(s.reviews[k].mastered)mastered++;}
@@ -607,7 +643,7 @@ function achStats(topics,s,now,led){
     crit:led.events.some(e=>e.crit),hot:solved.filter(k=>ix[k].p.hot).length,amazon:solved.filter(k=>hasCo(ix[k].p,'Amazon')).length,
     faang:['Amazon','Google','Microsoft','Meta','Apple'].every(tagged),graphAll:phaseAll('Graphs'),dpAll:phaseAll('Dynamic programming'),
     confUp:Object.keys(s.conf).some(k=>s.conf[k].before&&s.conf[k].after&&s.conf[k].after-s.conf[k].before>=3),comeback:led.events.some(e=>e.kind==='comeback'),
-    best:si.best,all:total>0&&solved.length>=Math.min(430,total),konami:!!s.ach.cheat};
+    best:si.best,all:total>0&&solved.filter(k=>mix[k]).length>=Math.min(430,total),konami:!!s.ach.cheat};
 }
 function newAchievements(topics,s,now,led){const x=achStats(topics,s,now,led);return ACH.filter(a=>!s.ach[a.id]&&a.test(x)).map(a=>a.id);}
 function vsLastWeek(s,led,now){
@@ -728,7 +764,7 @@ const COMMANDS=[
  ['help','list commands'],['today','go to Today'],['next','start the next problem'],['review','go to reviews'],['path','open the path'],['progress','open progress'],
  ['streak','show your streak'],['xp','show XP and level'],['quests','show today’s quests'],['goto','goto <topic>: open a topic'],['motivate','a kind line'],
  ['fortune','a dev fortune cookie'],['duck','Quack does a trick'],['turbo','hyperspeed for 10 s'],['matrix','falling glyphs for 5 s'],
- ['theme','theme sunset|midnight|focus|light'],['sound','sound on|off'],['clear','clear the screen'],['exit','close the terminal']
+ ['side','open the side tracks'],['theme','theme sunset|midnight|focus|light'],['sound','sound on|off'],['clear','clear the screen'],['exit','close the terminal']
 ];
 const FORTUNES=['There are two hard things in CS: cache invalidation, naming things, and off-by-one errors.','It works on my machine. Ship the machine.','A hash map a day keeps the O(n²) away.','Today’s bug is tomorrow’s interview story.','99 little bugs in the code. Take one down, patch it around. 127 little bugs in the code.','Recursion: see “recursion”.','The best time to start was yesterday. The second best is this problem.','// TODO: be kind to yourself','Premature optimisation is the root of all evil. Brute force first.','You miss 100% of the problems you don’t open.','Your future self is a senior engineer. Be nice to them.','Talk to the duck. The duck knows.'];
 function parseCommand(line){

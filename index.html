@@ -78,6 +78,7 @@ pre{margin:8px 0 0;padding:14px;overflow-x:auto;background:var(--code);border:1p
 :root[data-theme=midnight] body{background:radial-gradient(1200px 600px at 85% -10%,rgba(143,124,255,.1),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(95,227,255,.06),transparent 60%),var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .nlock{display:grid;gap:10px;padding:16px;border:1px dashed var(--line2);border-radius:16px;background:rgba(var(--wrgb),.03)}.nlock b{font-family:var(--num,inherit)}.nlock .nlic{display:flex;gap:10px;align-items:center;color:var(--dim)}.nlock .nlic svg{flex:none;width:18px;height:18px;opacity:.8}.nlock.ready{border-style:solid;border-color:var(--cyan)}.nlock button[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}.nlockrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--dim);font-size:14px;padding:10px 12px;border:1px dashed var(--line2);border-radius:12px}
+
 </style>
 </head>
 <body>
@@ -105,6 +106,9 @@ pre{margin:8px 0 0;padding:14px;overflow-x:auto;background:var(--code);border:1p
 .lvchip .lvbar{height:4px;width:96px;border-radius:2px;background:rgba(var(--wrgb),.08);overflow:hidden}
 .lvchip .lvbar i{display:block;height:100%;background:var(--sun);box-shadow:0 0 8px rgba(255,95,200,.6)}
 @media(max-width:400px){.lvchip .lvt{display:none}.lvchip{grid-template-columns:auto 64px}.lvchip .lvbar{width:64px;grid-row:1/3}}
+@media(max-width:380px){.topin{gap:6px}.tstat{gap:6px!important}.tbtn{width:34px;height:34px}.lt{font-size:13px}}
+/* phones: no room for the bar next to help, terminal and streak, so XP becomes a ring around the level */
+@media(max-width:440px){.tstat{gap:8px}.lvchip,.schip,.tbtn,.dot{flex:none}.lvchip{display:block;padding:3px;min-height:0;border:0}.lvchip .lvbar,.lvchip .lvt{display:none}.lvchip{padding:4px}.lvchip .lvn{position:relative;z-index:0;width:32px;height:32px;background:var(--s1);color:var(--ink)}.lvchip .lvn::before{content:'';position:absolute;inset:-4px;border-radius:50%;z-index:-1;background:conic-gradient(var(--pink) 0 var(--xp,0%),rgba(var(--wrgb),.14) var(--xp,0%) 100%);-webkit-mask:radial-gradient(circle,transparent 0 15px,#000 15.5px);mask:radial-gradient(circle,transparent 0 15px,#000 15.5px)}}
 @media(min-width:560px){.schip span{display:inline}}
 .nbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--pink);color:#1b0a1f;font-size:11px;font-weight:700;line-height:1}
 @media(min-width:960px){.tnav{display:flex}}
@@ -345,6 +349,7 @@ button.co{cursor:pointer;color:var(--faint)}button.co:hover{color:var(--ink)}
 .tpr .mt{color:var(--cyan)}
 </style>
 <section id="v-path" class="view" aria-labelledby="h-path" hidden>
+  <div class="seg tracksw" id="ptrackw" role="group" aria-label="Which track" hidden><button data-act="ptrack" data-m="main" aria-pressed="true">Main path</button><button data-act="ptrack" data-m="side" aria-pressed="false">Side tracks</button></div>
   <div class="phead"><div><p class="pr">~/dsa $ ls path/</p><h2 class="vt" id="h-path">The path</h2><p class="vsub" id="pathsum">35 steps from C++ basics to interview mode.</p></div><div class="seg" role="group" aria-label="Path layout"><button data-act="pmode" data-m="map" aria-pressed="true">Map</button><button data-act="pmode" data-m="list" aria-pressed="false">List</button></div></div>
   <div class="pbar">
     <div class="bar" id="pathbar" data-bk="path"><i style="width:0"></i></div>
@@ -1217,6 +1222,7 @@ input[type=file]::file-selector-button{font:inherit;color:var(--ink);background:
 .nencf .ck input{width:18px;height:18px;accent-color:var(--pink)}
 .nencf .acts{margin-top:2px}
 .dot[data-s=locked],.dot[data-s=wrong]{background:var(--orange)}
+/* side tracks */.tracksw{margin:0 0 16px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(var(--wrgb),.025);display:grid!important;grid-template-columns:1fr 1fr;gap:4px;max-width:420px}.tracksw[hidden]{display:none!important}.tracksw button{justify-content:center}#v-path.sidemode .pbar,#v-path.sidemode .phead>.seg,#v-path.sidemode>.credit{display:none}.plat{display:inline-flex;align-items:center;height:20px;padding:0 7px;margin-right:6px;border-radius:6px;border:1px solid color-mix(in srgb,var(--mint) 45%,transparent);color:var(--mint);font-size:11.5px;font-weight:700;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}.strack{display:grid;gap:12px}.strack .sth{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.strack .sth .ch{margin-top:6px}.strack .when{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:rgba(var(--wrgb),.03);border:1px dashed var(--line2);color:var(--dim)}.strack .when b{color:var(--yellow);font-weight:600}.stp{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:16px}.stp>div:not(.bar){display:grid}.stp b{font-family:var(--disp);font-size:22px;line-height:1.1}.stp span{color:var(--faint);font-size:12.5px}.sopt{margin:0}.strack .probs{margin-top:4px}.ltr{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;margin-right:8px;border-radius:7px;background:color-mix(in srgb,var(--mint) 14%,transparent);color:var(--mint);font-family:var(--mono);font-size:12px;font-weight:700;vertical-align:1px}.rel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.rel .al{font-size:12.5px;color:var(--faint)}.relc{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--cyan) 35%,var(--line));background:rgba(var(--wrgb),.03);color:var(--cyan);font-size:12.5px;cursor:pointer}.relc:hover{background:color-mix(in srgb,var(--cyan) 12%,transparent)}.k-side{--acc:var(--mint)}.row.flash{animation:rowflash 1.6s var(--e-out,ease-out)}@keyframes rowflash{0%,30%{background:color-mix(in srgb,var(--cyan) 18%,transparent)}100%{background:transparent}}@media (max-width:600px){.stp{grid-template-columns:auto auto;}.stp .bar{grid-column:1/-1}}
 </style>
 <canvas id="matrix" hidden aria-hidden="true"></canvas>
 <div id="cfx" class="cfx" aria-hidden="true"></div>
