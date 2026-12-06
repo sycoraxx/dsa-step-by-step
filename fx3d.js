@@ -596,7 +596,11 @@ function buildDuck(ds, shared, mode = 'main') {
       const m = ds.mood, mt = ds.moodT;
       let bob = Math.sin(t * 2.0) * 0.035, yaw = BASE_YAW + Math.sin(t * 0.5) * 0.07, roll = Math.sin(t * 1.1) * 0.025, hop = 0;
       let hx = 0, hz = 0, hy = 0, wlT = 0.06 + Math.sin(t * 2.0) * 0.03, wrT = wlT, eyeY = 1, tailT = Math.sin(t * 1.7) * 0.06, breathe = 1 + Math.sin(t * 2.0) * 0.012;
-      if (mode === 'wardrobe') { turn += dt * 0.55 + ds.spinV * dt; ds.spinV *= Math.exp(-dt * 2.5); yaw = BASE_YAW + turn; }
+      if (mode === 'wardrobe') {                                    // drag = direct rotation + a little momentum
+        const dragging = performance.now() - (ds.held || 0) < 120;
+        turn += (ds.nudge || 0) + (dragging ? 0 : ds.spinV * dt) + (performance.now() - (ds.held || 0) < 1500 ? 0 : dt * 0.55);
+        ds.nudge = 0; if (!dragging) ds.spinV *= Math.exp(-dt * 3); yaw = BASE_YAW + turn;
+      }
       // idle personality: glance around now and then, flick the tail
       lookIn -= dt; if (lookIn <= 0) { lookTo = (Math.random() - 0.5) * 0.7; lookIn = 2.5 + Math.random() * 3.5; if (Math.random() < 0.35) lookTo = 0; }
       flickIn -= dt; if (flickIn <= 0) { kick(tail, 5 + Math.random() * 3); flickIn = 3 + Math.random() * 5; }
@@ -899,7 +903,7 @@ export async function createFx(opts = {}) {
   try { shared.env = makeEnvironment(renderer); } catch (e) { shared.env = null; }
   const ws = { energy: 0, combo: 0, goldSun: false, theme: 'sunset', turboUntil: 0, pulseT: -1, pulseKind: 'solve', tilt: { x: 0, y: 0 } };
   const ds = { mood: 'idle', moodT: 0, wear: [], tapCb: null };
-  const wds = { mood: 'idle', moodT: 0, wear: [], spinV: 0 };
+  const wds = { mood: 'idle', moodT: 0, wear: [], spinV: 0, nudge: 0, held: 0 };
   const tds = { mood: 'idle', moodT: 0, wear: [] };
   const cs = { items: [], spinV: 0, highlight: null };
   const views = {
@@ -1078,7 +1082,10 @@ export async function createFx(opts = {}) {
         if (changed) { wds.mood = 'happy'; wds.moodT = 0; }
         wake();
       },
-      spin(dx = 0) { wds.spinV = clamp(wds.spinV + (+dx || 0) * 0.02, -8, 8); wake(); },
+      spin(dx = 0) {                                                  // dx in CSS px of horizontal drag
+        const a = (+dx || 0) * 0.014; wds.nudge += a; wds.held = performance.now();
+        wds.spinV = clamp(wds.spinV * 0.5 + a * 30, -8, 8); wake();
+      },
     },
     crystals: {
       set(items = []) {

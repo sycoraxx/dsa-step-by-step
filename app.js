@@ -1437,7 +1437,7 @@ let dragX=null;
 document.addEventListener('pointermove',e=>{
   if(!fx)return;
   const wa=$('worldAnchor');if(view==='today'&&wa){const r=wa.getBoundingClientRect();if(e.clientY>=r.top-120&&e.clientY<=r.bottom){try{fx.world.tilt(Math.max(-1,Math.min(1,(e.clientX-r.left)/r.width*2-1)),Math.max(-1,Math.min(1,(e.clientY-r.top)/Math.max(1,r.height)*2-1)));}catch(er){}}}
-  if(dragX!=null){const dx=(e.clientX-dragX)/120;try{if(dragOn==='ward'){if(fxW())fx.wardrobe.spin(dx);}else fx.crystals.spin(dx);}catch(er){}dragX=e.clientX;}
+  if(dragX!=null){const dx=e.clientX-dragX;try{if(dragOn==='ward'){if(fxW())fx.wardrobe.spin(dx);}else fx.crystals.spin(dx);}catch(er){}dragX=e.clientX;}
 },{passive:true});
 let dragOn='';
 document.addEventListener('pointerdown',e=>{if(!fx||!e.target.closest)return;if(e.target.closest('#crys')){dragX=e.clientX;dragOn='crys';}else if(e.target.closest('#wardAnchor')&&fxW()){dragX=e.clientX;dragOn='ward';}},{passive:true});
