@@ -1,15 +1,16 @@
 # DSA Step by Step
 
-A DSA coach for people who don't love DSA. Synthwave look, 505 LeetCode problems, built to keep you coming back.
+A DSA coach for people who don't love DSA. Synthwave look, 535 LeetCode problems, built to keep you coming back.
 
 **Live site:** https://sycoraxx.github.io/dsa-step-by-step/
 
 ## What's inside
 
-- **35 steps, 505 problems** in 7 zones, from a C++ strings warm-up to timed mock OA rounds, all on
+- **35 steps, 535 problems** in 7 zones, from a C++ strings warm-up to timed mock OA rounds, all on
   LeetCode. Covers every free Blind 75, NeetCode 150 and Sean Prashad problem, every free LeetCode
   problem in Striver's A2Z, the GfG/Coding Ninjas problems from A2Z and Love Babbar 450 that teach
-  something new (mapped to LeetCode), and the most-asked problems across product companies.
+  something new (mapped to LeetCode), the problems from Fraz's Interview Sheet (LearnYard) that add a new
+  pattern or are frequently asked right now, and the most-asked problems across product companies.
 - **A flow designed for learning:** one new idea per problem, small named clusters, a quick win
   at the start of every topic, no difficulty cliffs, hard problems optional.
 - **A coach, not a checklist:**
