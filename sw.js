@@ -1,6 +1,6 @@
 /* DSA Step by Step service worker: offline app shell.
    cache-first for vendor files, fonts and icons; network-first for the app and curriculum. */
-const VERSION = 'dsa-v4-2026-12-07-fraz-1';
+const VERSION = 'dsa-v4-2026-12-07-gfg-1';
 const SHELL = ['./', './index.html', './core.js', './md.js', './app.js', './curriculum.json', './manifest.webmanifest'];
 const STATIC = /\/(vendor|icons)\//;
 

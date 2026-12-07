@@ -9,10 +9,14 @@ const RUNGS=[{k:'hint',n:'Clue and hint',d:'What to look for'},{k:'approach',n:'
 const $=id=>document.getElementById(id);
 let signingOut=false;
 const ls={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{if(signingOut)return;try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}}};
-const lc=s=>{const e=ix[s];return e&&e.p.side&&e.p.url?e.p.url:'https://leetcode.com/problems/'+s+'/';};
+const lc=s=>{const e=ix[s];return e&&e.p.url?e.p.url:'https://leetcode.com/problems/'+s+'/';};
+/* off-LeetCode links (side tracks, GfG essentials) never send a referrer */
+const relOf=p=>p&&(p.side||p.url)?'noopener noreferrer':'noopener';
 /* side tracks: platform name, badge and level wording (recommended / advanced) */
-const platOf=p=>p&&p.side?((ix[p.slug]&&ix[p.slug].t.platform)||'AtCoder'):'LeetCode';
-const platB=p=>p&&p.side?`<span class="plat">${esc(platOf(p))}</span>`:'';
+const platOf=p=>p&&p.side?((ix[p.slug]&&ix[p.slug].t.platform)||'AtCoder'):p&&p.platform?p.platform:'LeetCode';
+const platB=p=>p&&(p.side||p.platform)?`<span class="plat">${esc(platOf(p))}</span>`:'';
+/* GfG essentials: the same problem is LeetCode Premium (company tags come from that twin) */
+const twinTxt=p=>p&&p.twin?` Have LeetCode Premium? It’s <a href="https://leetcode.com/problems/${esc(p.twin)}/" target="_blank" rel="noopener">${p.twinId?'LeetCode #'+p.twinId:'on LeetCode'}</a> there too.`:'';
 const lvTxt=p=>p.side?(p.level==='core'?'recommended':'advanced'):p.level;
 const lvCls=p=>p.side?(p.level==='core'?'core':'stretch'):p.level;
 let pathTrack=(()=>{try{return localStorage.getItem('dsa-step-ptrack')==='side'?'side':'main';}catch(e){return 'main';}})();
@@ -89,7 +93,7 @@ function coreStats(list){let total=0,done=0;for(const t of list||topics)for(cons
 function topicCore(t){let total=0,done=0;for(const p of t.problems)if(p.level==='core'){total++;if(state.done[p.slug])done++;}return {total,done};}
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const fmtDay=(s,opt)=>{try{return parseDay(s).toLocaleDateString(undefined,opt||{day:'numeric',month:'short'});}catch(e){return s;}};
-const lcA=p=>`<a href="${lc(p.slug)}" target="_blank" rel="noopener">${esc(p.title)}${EXT}</a>`;
+const lcA=p=>`<a href="${esc(lc(p.slug))}" target="_blank" rel="${relOf(p)}">${esc(p.title)}${EXT}</a>`;
 const pill=p=>p.diff?`<span class="pill d-${p.diff}">${p.diff}</span>`:'';
 const estOf=p=>EST[p.diff]||20;
 function coChips(p,ctx,label){
@@ -463,7 +467,7 @@ function rowHTML(t,p){
   const s=p.slug,td=today(),d=!!state.done[s],r=state.reviews[s],gs=gateOf(t),gi=gs.indexOf(s),cp=gi>=0,hs=tg.has('h:'+s),as=tg.has('a:'+s),ns=tg.has('n:'+s);
   let rv='';if(r)rv=r.mastered?'<span class="rvb m">mastered</span>':r.due<=td?'<span class="rvb due">review due</span>':`<span class="rvb">review in ${gap(td,r.due)}d</span>`;
   return `<li class="row${d?' done':''}${p.level==='stretch'?' str':''}" data-row="${s}"><label class="chk"><input type="checkbox" data-act="check" data-slug="${s}"${d?' checked':''} aria-label="Done: ${esc(p.title)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>`+
-    `<div class="rb"><a class="rt" href="${lc(s)}" target="_blank" rel="noopener">${esc(p.title)}</a><div class="rm">${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${p.level}">${p.level}</span>${cp?`<span class="cpb">${gs.length>1?(gi===0?'checkpoint 1/2':'checkpoint 2/2 · twist'):'checkpoint'}</span>`:''}${tgtMark(p)}${noteMark(s)}${rv}${state.feel[s]?`<span class="fl">${FEEL_TXT[state.feel[s]]}</span>`:''}${coChips(p,'r',false)}</div>`+
+    `<div class="rb"><a class="rt" href="${esc(lc(s))}" target="_blank" rel="${relOf(p)}">${esc(p.title)}</a><div class="rm">${platB(p)}${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${p.level}">${p.level}</span>${cp?`<span class="cpb">${gs.length>1?(gi===0?'checkpoint 1/2':'checkpoint 2/2 · twist'):'checkpoint'}</span>`:''}${tgtMark(p)}${noteMark(s)}${rv}${state.feel[s]?`<span class="fl">${FEEL_TXT[state.feel[s]]}</span>`:''}${coChips(p,'r',false)}</div>`+
     `<div class="rtg">${p.hint?`<button class="tg" data-act="tg" data-k="h" data-slug="${s}" aria-pressed="${hs}">hint</button>`:''}${p.approach?`<button class="tg" data-act="tg" data-k="a" data-slug="${s}" aria-pressed="${as}">approach</button>`:''}<button class="tg" data-act="tg" data-k="n" data-slug="${s}" aria-pressed="${ns}" aria-expanded="${ns}">notes</button>${d?'':`<button class="tg" data-act="focus" data-slug="${s}" data-mode="${cp?'checkpoint':'new'}">focus</button>`}</div>`+
     (hs?`<p class="hint">${esc(p.hint)}</p>`:'')+(as?`<p class="appr">${esc(p.approach)}</p>`:'')+(ns?(noteHidden(s)?nlockRowHTML(s):nedHTML(s,'p')):'')+'</div></li>';
 }
@@ -599,10 +603,10 @@ function renderReview(){
   const mastered=keys.filter(k=>state.reviews[k].mastered).length,rot=keys.length-mastered,doneToday=reviewsDoneOn(state,td);
   let h=`<div class="card"><h3 class="ch">Due today</h3><p class="cd">${due.length?`Your cap is ${cap} a day${doneToday?` (${doneToday} done today)`:''}. Up to 2 show on Today, oldest first.`:doneToday?`That’s today’s reviews done (${doneToday}). Nice.`:'Nothing due. New problems get the stage today.'}</p>`;
   const ntg=k=>`<button class="tg" data-act="tg" data-k="n" data-slug="${k}" aria-pressed="${tg.has('n:'+k)}" aria-expanded="${tg.has('n:'+k)}">notes</button>`,ned=k=>tg.has('n:'+k)?`<div class="rnotes">${noteHidden(k)?nlockRowHTML(k):nedHTML(k,'r')}</div>`:'';
-  if(due.length)h+=`<ul class="rlist">${due.map(k=>{const {t,p}=ix[k],r=state.reviews[k];return `<li class="ri" data-ri="${k}"><div><a href="${esc(lc(k))}" target="_blank" rel="noopener${p.side?' noreferrer':''}">${esc(p.title)}</a><small>${rvBadge(r)}${p.side?platB(p)+esc(trackShort(t))+(p.letter?' · '+esc(p.letter):''):esc(shortTitle(t.title))} · due ${r.due===td?'today':fmtDay(r.due)} ${noteMark(k)}</small></div><div class="riacts">${ntg(k)}<button class="btn sm" data-act="focus" data-slug="${k}" data-mode="review">Review</button></div>${ned(k)}</li>`;}).join('')}</ul>`;
+  if(due.length)h+=`<ul class="rlist">${due.map(k=>{const {t,p}=ix[k],r=state.reviews[k];return `<li class="ri" data-ri="${k}"><div><a href="${esc(lc(k))}" target="_blank" rel="${relOf(p)}">${esc(p.title)}</a><small>${rvBadge(r)}${p.side?platB(p)+esc(trackShort(t))+(p.letter?' · '+esc(p.letter):''):platB(p)+esc(shortTitle(t.title))} · due ${r.due===td?'today':fmtDay(r.due)} ${noteMark(k)}</small></div><div class="riacts">${ntg(k)}<button class="btn sm" data-act="focus" data-slug="${k}" data-mode="review">Review</button></div>${ned(k)}</li>`;}).join('')}</ul>`;
   if(D.overdue>0)h+=`<div class="rvmore"><span><b>${D.overdue} more waiting</b> beyond today’s cap. No pile-up needed.</span><button class="btn sm cy" data-act="spread">Spread them out</button></div>`;
   h+='</div><div class="card"><h3 class="ch">Coming up</h3><p class="cd">The next 7 days.</p>';
-  if(up.length){let last='';h+='<div>';for(const x of up){const k=x.slug,r=state.reviews[k];if(!r)continue;if(x.due!==last){last=x.due;const g=gap(td,x.due);h+=`<p class="daygrp">${g===1?'Tomorrow':fmtDay(x.due,{weekday:'long',day:'numeric',month:'short'})}</p>`;}h+=`<div class="ri" data-ri="${k}"><div><a href="${esc(lc(k))}" target="_blank" rel="noopener${ix[k].p.side?' noreferrer':''}">${esc(ix[k].p.title)}</a><small>${rvBadge(r)}${ix[k].p.side?platB(ix[k].p)+esc(trackShort(ix[k].t))+(ix[k].p.letter?' · '+esc(ix[k].p.letter):''):esc(shortTitle(ix[k].t.title))} ${noteMark(k)}</small></div><div class="riacts">${ntg(k)}</div>${ned(k)}</div>`;}h+='</div>';}
+  if(up.length){let last='';h+='<div>';for(const x of up){const k=x.slug,r=state.reviews[k];if(!r)continue;if(x.due!==last){last=x.due;const g=gap(td,x.due);h+=`<p class="daygrp">${g===1?'Tomorrow':fmtDay(x.due,{weekday:'long',day:'numeric',month:'short'})}</p>`;}h+=`<div class="ri" data-ri="${k}"><div><a href="${esc(lc(k))}" target="_blank" rel="${relOf(ix[k].p)}">${esc(ix[k].p.title)}</a><small>${rvBadge(r)}${ix[k].p.side?platB(ix[k].p)+esc(trackShort(ix[k].t))+(ix[k].p.letter?' · '+esc(ix[k].p.letter):''):platB(ix[k].p)+esc(shortTitle(ix[k].t.title))} ${noteMark(k)}</small></div><div class="riacts">${ntg(k)}</div>${ned(k)}</div>`;}h+='</div>';}
   else h+='<p class="empty">Nothing in the next week.</p>';
   h+=`<div class="statrow"><div><b data-cu="rvrot" data-cu1>${rot}</b><span>in rotation${later?` (${later} later)`:''}</span></div><div><b data-cu="rvm" data-cu1>${mastered}</b><span>mastered</span></div></div></div>`;
   $('rvbody').innerHTML=h;
@@ -676,7 +680,7 @@ function fillNoteFilter(all){
 }
 function noteCardHTML(e){
   const {s:sl,t,p,text,mod}=e,ed=nEditing.has(sl),ex=nExpanded.has(sl);
-  return `<article class="ncard" data-nslug="${sl}"><div class="nch"><button class="ntitle" data-act="nopen" data-slug="${sl}" title="Open in focus mode">${esc(p.title)}</button>${pill(p)}</div>`+
+  return `<article class="ncard" data-nslug="${sl}"><div class="nch"><button class="ntitle" data-act="nopen" data-slug="${sl}" title="Open in focus mode">${esc(p.title)}</button>${platB(p)}${pill(p)}</div>`+
     `<p class="nmeta">${t.side?platB(p)+esc(trackShort(t))+(p.letter?' · '+esc(p.letter):''):'Step '+t.step+' · '+esc(shortTitle(t.title))}${p.group?' › '+esc(p.group):''} · <time${mod?` datetime="${new Date(mod).toISOString()}"`:''}>edited ${esc(relTime(mod))}</time></p>`+
     (noteHidden(sl)?nlockRowHTML(sl):ed?nedHTML(sl,'n'):`<div class="md nbody${ex?'':' clip'}">${mdRender(text)}</div><button class="nmore" data-act="nmore" data-slug="${sl}" hidden>${ex?'Show less':'Show more'}</button>`)+
     `<div class="nacts">${noteHidden(sl)?'':`<button class="btn sm" data-act="nedit" data-slug="${sl}">${ed?'Done':'Edit'}</button><button class="btn sm ghost" data-act="ncopy" data-slug="${sl}">Copy as Markdown</button>`}<a class="btn sm ghost" href="${esc(lc(sl))}" target="_blank" rel="noopener noreferrer">${esc(platOf(p))}${EXT}</a></div></article>`;
@@ -887,6 +891,7 @@ function rungBody(k,t,p){
   if(k==='approach')return p.approach?`<p>${esc(p.approach)}</p>`:`<p>No approach written for this one yet.${p.hint?' The hint above is the key idea.':''} Try the template next.</p>`;
   if(k==='template')return t.template?(t.side&&t.templateNote?`<p class="cd">${esc(t.templateNote)}</p>`:'')+`<div class="codehd"><span>// ${esc(t.title)}</span><button class="btn sm" data-act="copy" data-id="${esc(t.id)}">Copy</button></div><pre><code>${esc(t.template)}</code></pre>`:'<p>No template for this topic.</p>';
   if(p.side)return `<p>Read the editorial, close it, then write it yourself from memory. That still counts as learning, and it comes back for review so it sticks.</p><p class="cd">AtCoder’s official editorial is in Japanese/English, and community write-ups are linked from that page.</p><a class="btn" href="${esc(t.editorial||t.url||lc(p.slug))}" target="_blank" rel="noopener noreferrer">Open the AtCoder editorial${EXT}</a>`;
+  if(p.url)return `<p>Read one solution, close it, then write it yourself from memory. That still counts as learning, and it comes back for review so it sticks.</p><p class="cd">On GeeksforGeeks, open the problem and switch to its <b>Editorial</b> tab.${twinTxt(p)}</p><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Open it on ${esc(platOf(p))}${EXT}</a>`;
   return `<p>Read one solution, close it, then write it yourself from memory. That still counts as learning, and it comes back for review so it sticks.</p><a class="btn" href="${lc(p.slug)}solutions/" target="_blank" rel="noopener">See solutions on LeetCode${EXT}</a>`;
 }
 function ladderHTML(){
@@ -934,7 +939,7 @@ function renderFocus(){
   if(!session||!ix[session.slug]){$('focus').hidden=true;return;}
   const {t,p}=ix[session.slug],F=state.settings.focusMins,kind=session.mode==='review'?'Review':session.mode==='checkpoint'?'Checkpoint':'Focus';
   $('focus').innerHTML=horizon('f')+`<div class="fin"><div class="fbar"><button class="btn ghost sm" data-act="fclose" aria-label="Back to the app, keep the timer running">← Back</button><span class="fk">${kind} · ${esc(shortTitle(t.title))}${p.group?' › '+esc(p.group):''}</span><button class="btn ghost sm" data-act="fstop">Stop</button></div>`+
-    `<div class="fhead"><h2 id="fTitle" tabindex="-1">${esc(p.title)}</h2>${probMeta(p)}${p.companies.length?`<p class="asked">${esc(askedLine(p.companies))}</p>`:''}${coChips(p,'f',false)}<a class="btn" href="${esc(lc(p.slug))}" target="_blank" rel="noopener${p.side?' noreferrer':''}">Open on ${esc(platOf(p))}${EXT}</a></div>`+
+    `<div class="fhead"><h2 id="fTitle" tabindex="-1">${esc(p.title)}</h2>${probMeta(p)}${p.companies.length?`<p class="asked">${esc(askedLine(p.companies))}</p>`:''}${coChips(p,'f',false)}<a class="btn" href="${esc(lc(p.slug))}" target="_blank" rel="${relOf(p)}">Open on ${esc(platOf(p))}${EXT}</a>${p.url&&!p.side?`<p class="cd twinl">Not free on LeetCode, so this one lives on GeeksforGeeks.${twinTxt(p)}</p>`:''}</div>`+
     `<div class="timer">${timerSVG()}<div class="tc"><b id="fClock">0:00</b><span id="fSub">of ${F}:00 time box</span></div></div><div class="fduck"><div class="duckslot" id="fDuckSlot"></div><p class="fmsg nudge" id="fMsg"></p></div>`+
     `<ol class="ladder" id="ladder" aria-label="Stuck ladder"></ol>`+
     `<div class="fnotes" id="fNotes"><p class="fnl">Your notes for this problem${noteHidden(p.slug)?'':` <a href="#notes" data-act="nfocus" data-slug="${p.slug}">all notes</a>`}</p>${noteHidden(p.slug)?nlockFocusHTML():nedHTML(p.slug,'f')}</div>`+

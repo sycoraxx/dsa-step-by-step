@@ -407,12 +407,17 @@ function setRhythm(st,k,v){
   if(k==='bonus'){o.bonus=clampN(v,1,20,o.bonus);o.goal=Math.min(o.goal,o.bonus);o.floor=Math.min(o.floor,o.goal);}
   return cleanSettings(o);
 }
+/* Main-path problems live on LeetCode. A few essentials with no free LeetCode version come from GeeksforGeeks:
+   they carry platform 'GfG' and an allowlisted problem URL (anything else is dropped, never sent to a wrong link). */
+const EXT_URL={GfG:/^https:\/\/www\.geeksforgeeks\.org\/problems\/[a-z0-9-]+\/\d+\/?$/};
+const extOk=p=>typeof p.platform==='string'&&Object.prototype.hasOwnProperty.call(EXT_URL,p.platform)&&typeof p.url==='string'&&EXT_URL[p.platform].test(p.url);
 function normTopics(d){
   const seen=new Set(),ids=new Set();
   const uid=(v,i)=>{let id=String(v||'').replace(/[^A-Za-z0-9_.-]/g,'-').slice(0,70);if(!id||BADKEY.has(id))id='t'+i;if(ids.has(id))id+='-'+i;ids.add(id);return id;};
   const out=(Array.isArray(d&&d.topics)?d.topics:[]).filter(isObj).map((t,i)=>{
-    const problems=(Array.isArray(t.problems)?t.problems:[]).filter(p=>isObj(p)&&typeof p.slug==='string'&&SLUG.test(p.slug)&&!seen.has(p.slug)&&seen.add(p.slug)).map(p=>({
-      slug:p.slug,title:String(p.title||p.slug),diff:['Easy','Medium','Hard'].includes(p.diff)?p.diff:'',level:['core','extra','stretch'].includes(p.level)?p.level:'extra',hint:String(p.hint||''),approach:String(p.approach||''),group:String(p.group||'').trim().slice(0,60),companies:normCo(p.companies),hot:p.hot===true}));
+    const problems=(Array.isArray(t.problems)?t.problems:[]).filter(p=>isObj(p)&&typeof p.slug==='string'&&SLUG.test(p.slug)&&!seen.has(p.slug)&&(p.platform==null||extOk(p))&&seen.add(p.slug)).map(p=>Object.assign({
+      slug:p.slug,title:String(p.title||p.slug),diff:['Easy','Medium','Hard'].includes(p.diff)?p.diff:'',level:['core','extra','stretch'].includes(p.level)?p.level:'extra',hint:String(p.hint||''),approach:String(p.approach||''),group:String(p.group||'').trim().slice(0,60),companies:normCo(p.companies),hot:p.hot===true},
+      p.platform==null?{}:{platform:p.platform,url:p.url,twin:typeof p.lcTwin==='string'&&SLUG.test(p.lcTwin)?p.lcTwin:'',twinId:Number.isInteger(p.twinId)&&p.twinId>0?p.twinId:0}));
     const w=t.walkthrough,wOk=isObj(w)&&typeof w.slug==='string'&&problems.some(p=>p.slug===w.slug)&&Array.isArray(w.steps)&&w.steps.length>0;
     return {id:uid(t.id,i),step:Number.isFinite(+t.step)?+t.step:i,title:String(t.title||'Topic'),tier:[1,2,3].includes(+t.tier)?+t.tier:1,phase:String(t.phase||'').trim(),weeks:String(t.weeks||''),
       why:String(t.why||''),intro:String(t.intro||''),mindset:String(t.mindset||''),learn:Array.isArray(t.learn)?t.learn.map(String):[],spot:String(t.spot||''),template:String(t.template||''),
