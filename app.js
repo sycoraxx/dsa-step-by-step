@@ -387,7 +387,7 @@ function cardHTML(item,i){
     return `<article class="qc k-more${first}"><div class="qk"><span class="kl">One more?${gp?` · Checkpoint${two?' '+(gp.i+1)+'/'+gp.n:''}`:''}</span>${topicLink(t,p)}</div><p class="qd">You’re warmed up, which is the best time to do one more. ${gp?(two?`It’s checkpoint ${gp.i+1} of ${gp.n}${tw?', the twist,':','} about`:'It’s the checkpoint, about'):'This one is about'} ${estOf(p)} minutes:</p><h3 class="qt">${lcA(p)}</h3>${probMeta(p,'','q')}${tw&&t.twistNote?`<p class="twist"><b>Twist</b>${esc(t.twistNote)}</p>`:''}<div class="acts"><button class="btn pri" data-act="focus" data-slug="${s}" data-mode="${item.cp?'checkpoint':'new'}">Go</button><button class="btn ghost" data-act="rest">Done for today</button></div>${teaserHTML(s)}</article>`;
   }
   const lab=item.label||'Up next',isWalk=t.walkthrough&&t.walkthrough.slug===s;
-  return `<article class="qc k-new${first}"><div class="qk"><span class="kl">${esc(lab)}</span>${topicLink(t,p)}</div><h3 class="qt">${lcA(p)}</h3>${probMeta(p,'','q')}${isWalk&&state.seen.introOf[t.id]?'<p class="qd">You read the worked example for this one. Now write it yourself.</p>':''}<div class="acts"><button class="btn pri" data-act="focus" data-slug="${s}" data-mode="new">Start focus</button><button class="btn" data-act="mark" data-slug="${s}">Mark done</button></div></article>`;
+  return `<article class="qc k-new${first}"><div class="qk"><span class="kl">${esc(lab)}</span>${topicLink(t,p)}</div><h3 class="qt">${lcA(p)}</h3>${probMeta(p,'','q')}${item.later?`<p class="qd">This idea is from Step ${t.step}, and you’ve moved on since. That small gap is what makes now a good time for the Hard version. Take the full time box; the hints are there if you need them.</p>`:''}${isWalk&&state.seen.introOf[t.id]?'<p class="qd">You read the worked example for this one. Now write it yourself.</p>':''}<div class="acts"><button class="btn pri" data-act="focus" data-slug="${s}" data-mode="new">Start focus</button><button class="btn" data-act="mark" data-slug="${s}">Mark done</button></div></article>`;
 }
 function teaserHTML(skip){
   if(!loaded)return '';const tz=teaser(topics,state,now());let nx=tz.next;
@@ -441,7 +441,7 @@ function renderToday(){
   if(rc)h+=recapHTML(rc);
   const bn=bannerHTML();if(bn)h+=bn;
   let newCount=0;
-  q.forEach(it=>{if(it.kind==='new'){it.label=newCount?'Then':'Up next';newCount++;}});
+  q.forEach(it=>{if(it.kind==='new'){it.label=it.later?'Essential Hard':newCount?'Then':'Up next';newCount++;}});
   const off=h?1:0,boss=bossOf(topics,state,monday(d));
   if(boss&&!state.done[boss]&&!q.some(x=>x.slug===boss)){let at=q.findIndex(x=>x.kind==='more'||x.kind==='rest');if(at<0)at=q.length;q.splice(at,0,{kind:'boss',slug:boss});}
   const tp=pickTarget();if(tp&&!q.some(x=>x.slug===tp)&&(dayCounts(state)[ymd(d)]||0)>=state.settings.goal){let at=q.findIndex(x=>x.kind==='more'||x.kind==='rest');if(at<0)at=q.length;q.splice(at,0,{kind:'target',slug:tp});}
@@ -467,7 +467,7 @@ function rowHTML(t,p){
   const s=p.slug,td=today(),d=!!state.done[s],r=state.reviews[s],gs=gateOf(t),gi=gs.indexOf(s),cp=gi>=0,hs=tg.has('h:'+s),as=tg.has('a:'+s),ns=tg.has('n:'+s);
   let rv='';if(r)rv=r.mastered?'<span class="rvb m">mastered</span>':r.due<=td?'<span class="rvb due">review due</span>':`<span class="rvb">review in ${gap(td,r.due)}d</span>`;
   return `<li class="row${d?' done':''}${p.level==='stretch'?' str':''}" data-row="${s}"><label class="chk"><input type="checkbox" data-act="check" data-slug="${s}"${d?' checked':''} aria-label="Done: ${esc(p.title)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>`+
-    `<div class="rb"><a class="rt" href="${esc(lc(s))}" target="_blank" rel="${relOf(p)}">${esc(p.title)}</a><div class="rm">${platB(p)}${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${p.level}">${p.level}</span>${cp?`<span class="cpb">${gs.length>1?(gi===0?'checkpoint 1/2':'checkpoint 2/2 · twist'):'checkpoint'}</span>`:''}${tgtMark(p)}${noteMark(s)}${rv}${state.feel[s]?`<span class="fl">${FEEL_TXT[state.feel[s]]}</span>`:''}${coChips(p,'r',false)}</div>`+
+    `<div class="rb"><a class="rt" href="${esc(lc(s))}" target="_blank" rel="${relOf(p)}">${esc(p.title)}</a><div class="rm">${platB(p)}${pill(p)}<span class="est">~${estOf(p)} min</span><span class="lv ${p.level}">${p.level}</span>${p.later?'<span class="lat" title="An essential Hard. It comes back in your queue after this topic’s checkpoint, so it never blocks your progress.">comes back after the checkpoint</span>':''}${cp?`<span class="cpb">${gs.length>1?(gi===0?'checkpoint 1/2':'checkpoint 2/2 · twist'):'checkpoint'}</span>`:''}${tgtMark(p)}${noteMark(s)}${rv}${state.feel[s]?`<span class="fl">${FEEL_TXT[state.feel[s]]}</span>`:''}${coChips(p,'r',false)}</div>`+
     `<div class="rtg">${p.hint?`<button class="tg" data-act="tg" data-k="h" data-slug="${s}" aria-pressed="${hs}">hint</button>`:''}${p.approach?`<button class="tg" data-act="tg" data-k="a" data-slug="${s}" aria-pressed="${as}">approach</button>`:''}<button class="tg" data-act="tg" data-k="n" data-slug="${s}" aria-pressed="${ns}" aria-expanded="${ns}">notes</button>${d?'':`<button class="tg" data-act="focus" data-slug="${s}" data-mode="${cp?'checkpoint':'new'}">focus</button>`}</div>`+
     (hs?`<p class="hint">${esc(p.hint)}</p>`:'')+(as?`<p class="appr">${esc(p.approach)}</p>`:'')+(ns?(noteHidden(s)?nlockRowHTML(s):nedHTML(s,'p')):'')+'</div></li>';
 }
@@ -680,8 +680,8 @@ function fillNoteFilter(all){
 }
 function noteCardHTML(e){
   const {s:sl,t,p,text,mod}=e,ed=nEditing.has(sl),ex=nExpanded.has(sl);
-  return `<article class="ncard" data-nslug="${sl}"><div class="nch"><button class="ntitle" data-act="nopen" data-slug="${sl}" title="Open in focus mode">${esc(p.title)}</button>${platB(p)}${pill(p)}</div>`+
-    `<p class="nmeta">${t.side?platB(p)+esc(trackShort(t))+(p.letter?' · '+esc(p.letter):''):'Step '+t.step+' · '+esc(shortTitle(t.title))}${p.group?' › '+esc(p.group):''} · <time${mod?` datetime="${new Date(mod).toISOString()}"`:''}>edited ${esc(relTime(mod))}</time></p>`+
+  return `<article class="ncard" data-nslug="${sl}"><div class="nch"><button class="ntitle" data-act="nopen" data-slug="${sl}" title="Open in focus mode">${esc(p.title)}</button>${pill(p)}</div>`+
+    `<p class="nmeta">${t.side?platB(p)+esc(trackShort(t))+(p.letter?' · '+esc(p.letter):''):platB(p)+'Step '+t.step+' · '+esc(shortTitle(t.title))}${p.group?' › '+esc(p.group):''} · <time${mod?` datetime="${new Date(mod).toISOString()}"`:''}>edited ${esc(relTime(mod))}</time></p>`+
     (noteHidden(sl)?nlockRowHTML(sl):ed?nedHTML(sl,'n'):`<div class="md nbody${ex?'':' clip'}">${mdRender(text)}</div><button class="nmore" data-act="nmore" data-slug="${sl}" hidden>${ex?'Show less':'Show more'}</button>`)+
     `<div class="nacts">${noteHidden(sl)?'':`<button class="btn sm" data-act="nedit" data-slug="${sl}">${ed?'Done':'Edit'}</button><button class="btn sm ghost" data-act="ncopy" data-slug="${sl}">Copy as Markdown</button>`}<a class="btn sm ghost" href="${esc(lc(sl))}" target="_blank" rel="noopener noreferrer">${esc(platOf(p))}${EXT}</a></div></article>`;
 }

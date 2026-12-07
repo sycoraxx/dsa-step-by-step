@@ -13,7 +13,9 @@ A DSA coach for people who don't love DSA. Synthwave look, 539 problems (535 on 
   something new (mapped to LeetCode), the problems from Fraz's Interview Sheet (LearnYard) that add a new
   pattern or are frequently asked right now, and the most-asked problems across product companies.
 - **A flow designed for learning:** one new idea per problem, small named clusters, a quick win
-  at the start of every topic, no difficulty cliffs, hard problems optional.
+  at the start of every topic, no difficulty cliffs. 24 essential Hards (Trapping Rain Water, Median of
+  Two Sorted Arrays, Merge k Sorted Lists, LFU Cache, Alien Dictionary…) are core, but each comes back in your
+  queue only after its topic's checkpoint, spaced out, so a Hard never blocks progress. Other Hards are optional.
 - **A coach, not a checklist:**
   - every topic opens with a short intro and a worked example
   - a focus timer with a stuck ladder: hint → approach (10 min) → template (20 min) → solutions (25 min)

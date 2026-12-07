@@ -319,7 +319,7 @@ function sidePick(topics,s,now){
 function checkpointOf(t){
   if(t.side)return null;
   if(t.checkpoint){const p=t.problems.find(x=>x.slug===t.checkpoint);if(p&&p.level==='core')return p.slug;}
-  const core=t.problems.filter(p=>p.level==='core'),c=core.length?core:t.problems;
+  const core=t.problems.filter(p=>p.level==='core'&&!p.later),c=core.length?core:t.problems;
   return c.length?c[c.length-1].slug:null;
 }
 /* ---- two-problem gate: the canonical checkpoint, then a "twist" (checkpoint2) when the data has one ---- */
@@ -330,23 +330,34 @@ function gateOf(t){
   return out;
 }
 const gatePassed=(t,s)=>{const g=gateOf(t);return g.length>0&&g.every(k=>!!s.done[k]);};
-function gateReady(t,s){const g=gateOf(t);if(!g.length||gatePassed(t,s))return false;const gs=new Set(g);return t.problems.every(p=>p.level!=='core'||gs.has(p.slug)||!!s.done[p.slug]);}
+function gateReady(t,s){const g=gateOf(t);if(!g.length||gatePassed(t,s))return false;const gs=new Set(g);return t.problems.every(p=>p.level!=='core'||p.later||gs.has(p.slug)||!!s.done[p.slug]);}
 function gateStatus(t,s){const g=gateOf(t);return {ready:gateReady(t,s),passed:gatePassed(t,s),items:g.map((k,i)=>({slug:k,done:!!s.done[k],twist:i===1})),twistNote:g.length>1?String(t.twistNote||''):''};}
 /* unlock once every gate problem is done; returns true when this call unlocked it */
 function gateUnlock(t,s,day,ms){return gatePassed(t,s)?unlockTopic(s,t.id,day,ms):false;}
 const isGate=(t,slug)=>gateOf(t).includes(slug);
 function checkpointReady(t,s){return gateReady(t,s);}
-function currentTopic(topics,s){return topics.find(t=>t.problems.some(p=>p.level==='core'&&!s.done[p.slug])||gateOf(t).some(k=>!s.done[k]))||topics.find(t=>t.problems.some(p=>!s.done[p.slug]))||null;}
+function currentTopic(topics,s){return topics.find(t=>t.problems.some(p=>p.level==='core'&&!p.later&&!s.done[p.slug])||gateOf(t).some(k=>!s.done[k]))||topics.find(t=>t.problems.some(p=>!s.done[p.slug]))||null;}
 /* next problems on the path; gate problems are withheld and come last in their topic, canonical then twist
    (each {slug, cp:true, gate:i, of:n}). The gate belongs to the main (core) path whatever its level, and is never
-   offered from an extras-only lookup. */
+   offered from an extras-only lookup.
+   Essential Hards (core + later) are core, but never stand between you and a checkpoint: right after a new idea a
+   Hard is a cliff. They wait until their topic is behind you and come back spaced out, one after every 2nd core
+   problem of the topics that follow ({slug, later:true}). Positions count done problems too, so the plan is stable. */
+const isLater=p=>!!p&&p.level==='core'&&p.later===true;
 function nextNew(topics,s,n,levels){
-  const out=[];levels=levels||['core'];if(n<=0)return out;const main=levels.includes('core');
+  const out=[];levels=levels||['core'];if(n<=0)return out;const main=levels.includes('core'),pend=[];
+  const add=(slug,o)=>{out.push(Object.assign({slug},o));return out.length>=n;};
   for(const t of topics){
-    const g=gateOf(t),gs=new Set(g);
-    for(const p of t.problems){if(gs.has(p.slug)||!levels.includes(p.level)||s.done[p.slug])continue;out.push({slug:p.slug,cp:false});if(out.length>=n)return out;}
-    if(main)for(let i=0;i<g.length;i++){const k=g[i];if(s.done[k]||!t.problems.some(x=>x.slug===k))continue;out.push({slug:k,cp:true,gate:i,of:g.length});if(out.length>=n)return out;}
+    const g=gateOf(t),gs=new Set(g);let pos=0;
+    for(const p of t.problems){
+      if(gs.has(p.slug)||!levels.includes(p.level)||isLater(p))continue;
+      if(!s.done[p.slug]&&add(p.slug,{cp:false}))return out;
+      if(main&&++pos%2===0&&pend.length&&add(pend.shift(),{cp:false,later:true}))return out;
+    }
+    if(main)for(let i=0;i<g.length;i++){const k=g[i];if(s.done[k]||!t.problems.some(x=>x.slug===k))continue;if(add(k,{cp:true,gate:i,of:g.length}))return out;}
+    if(main)for(const p of t.problems)if(isLater(p)&&!gs.has(p.slug)&&!s.done[p.slug])pend.push(p.slug);
   }
+  while(pend.length)if(add(pend.shift(),{cp:false,later:true}))return out;
   return out;
 }
 function buildQueue(topics,s,now){
@@ -357,7 +368,7 @@ function buildQueue(topics,s,now){
   if(cur&&!s.seen.introOf[cur.id]&&!cur.problems.some(p=>s.done[p.slug])&&(cur.intro||cur.walkthrough||cur.why||(cur.learn&&cur.learn.length)))q.push({kind:'intro',id:cur.id});
   const want=Math.max(st.goal-doneToday-due.length,doneToday<st.goal?1:0);
   const nx=nextNew(topics,s,want+1);
-  for(const n of nx.slice(0,want))q.push(n.cp?{kind:'checkpoint',slug:n.slug,gate:n.gate,of:n.of}:{kind:'new',slug:n.slug});
+  for(const n of nx.slice(0,want))q.push(n.cp?{kind:'checkpoint',slug:n.slug,gate:n.gate,of:n.of}:n.later?{kind:'new',slug:n.slug,later:true}:{kind:'new',slug:n.slug});
   if(doneToday>=st.goal){
     let m=nx[0];
     if(!m){const ex=nextNew(topics,s,40,['extra','stretch']),tg=st.targets;m=(tg.length&&ex.find(x=>ix[x.slug]&&targetHit(ix[x.slug].p,tg)))||ex[0];}
@@ -416,7 +427,7 @@ function normTopics(d){
   const uid=(v,i)=>{let id=String(v||'').replace(/[^A-Za-z0-9_.-]/g,'-').slice(0,70);if(!id||BADKEY.has(id))id='t'+i;if(ids.has(id))id+='-'+i;ids.add(id);return id;};
   const out=(Array.isArray(d&&d.topics)?d.topics:[]).filter(isObj).map((t,i)=>{
     const problems=(Array.isArray(t.problems)?t.problems:[]).filter(p=>isObj(p)&&typeof p.slug==='string'&&SLUG.test(p.slug)&&!seen.has(p.slug)&&(p.platform==null||extOk(p))&&seen.add(p.slug)).map(p=>Object.assign({
-      slug:p.slug,title:String(p.title||p.slug),diff:['Easy','Medium','Hard'].includes(p.diff)?p.diff:'',level:['core','extra','stretch'].includes(p.level)?p.level:'extra',hint:String(p.hint||''),approach:String(p.approach||''),group:String(p.group||'').trim().slice(0,60),companies:normCo(p.companies),hot:p.hot===true},
+      slug:p.slug,title:String(p.title||p.slug),diff:['Easy','Medium','Hard'].includes(p.diff)?p.diff:'',level:['core','extra','stretch'].includes(p.level)?p.level:'extra',hint:String(p.hint||''),approach:String(p.approach||''),group:String(p.group||'').trim().slice(0,60),companies:normCo(p.companies),hot:p.hot===true,later:p.later===true&&p.level==='core'},
       p.platform==null?{}:{platform:p.platform,url:p.url,twin:typeof p.lcTwin==='string'&&SLUG.test(p.lcTwin)?p.lcTwin:'',twinId:Number.isInteger(p.twinId)&&p.twinId>0?p.twinId:0}));
     const w=t.walkthrough,wOk=isObj(w)&&typeof w.slug==='string'&&problems.some(p=>p.slug===w.slug)&&Array.isArray(w.steps)&&w.steps.length>0;
     return {id:uid(t.id,i),step:Number.isFinite(+t.step)?+t.step:i,title:String(t.title||'Topic'),tier:[1,2,3].includes(+t.tier)?+t.tier:1,phase:String(t.phase||'').trim(),weeks:String(t.weeks||''),
@@ -526,7 +537,7 @@ const comboMul=k=>k<=1?1:k===2?1.1:k===3?1.25:1.4;
 const lvlNeed=n=>Math.round(60*Math.pow(n,1.45));
 function levelOf(xp){let lv=1,acc=0;while(lv<99&&xp>=acc+lvlNeed(lv)){acc+=lvlNeed(lv);lv++;}return {level:lv,into:xp-acc,need:lvlNeed(lv),title:TITLES[Math.min(TITLES.length-1,Math.floor((lv-1)/2))]};}
 const passesOf=r=>Math.max(0,r.log.length-(r.fail?r.fail.length:0));
-function currentTopicAt(topics,s,d){const open=k=>!(s.done[k]&&s.done[k]<d);return topics.find(t=>t.problems.some(p=>p.level==='core'&&open(p.slug))||gateOf(t).some(open))||null;}
+function currentTopicAt(topics,s,d){const open=k=>!(s.done[k]&&s.done[k]<d);return topics.find(t=>t.problems.some(p=>p.level==='core'&&!p.later&&open(p.slug))||gateOf(t).some(open))||null;}
 /* was this review due at the start of day d? Read from the schedule history (sched), so it's exact for both the
    old 1-3-7-21 history (rebuilt at migration) and SM-2-lite. isCp is kept for older callers and ignored. */
 function reviewDueAt(s,slug,d,isCp){
@@ -563,7 +574,7 @@ function questDone(topics,s,d,id){
 }
 function bossOf(topics,s,mon){
   const ms=ymd(mon),key=weekKey(mon),before=k=>s.done[k]&&s.done[k]<ms;
-  const fin=topics.filter(t=>{const c=t.problems.filter(p=>p.level==='core');return c.length&&c.every(p=>before(p.slug));});
+  const fin=topics.filter(t=>{const c=t.problems.filter(p=>p.level==='core'&&!p.later);return c.length&&c.every(p=>before(p.slug));});
   let cand=[];for(const t of fin)for(const p of t.problems)if((p.level==='core'||p.level==='extra')&&!before(p.slug))cand.push(p.slug);
   /* no boss until a topic is finished: an OA-mode problem on day one would be a cliff, not a quest */
   if(!cand.length&&fin.length){const mt=topics.find(t=>t.id==='mixed-practice')||topics.filter(t=>t.phase==='Interview mode').pop();if(mt)cand=mt.problems.filter(p=>!before(p.slug)).map(p=>p.slug);}
